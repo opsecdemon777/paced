@@ -315,9 +315,66 @@ body.dragging .tblock, body.dragging .task, body.dragging .rail { cursor: grabbi
   .task-toggle { width: 28px; }
 }
 @media (min-width: 1400px) {
-  .app, .topbar, .day, .next { max-width: 792px; }
+  .app, .topbar, .day, .next, .side { max-width: 792px; }
   .mini-in { max-width: 760px; }
 }
+/* Study Mode says so under the top bar, with the way back to My tasks */
+.mode-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin-top: 10px; }
+.mode-name { display: inline-flex; align-items: center; gap: 8px; font: 700 18px/1.2 var(--font-display); color: var(--accent); }
+/* My tasks: one card with a line between tasks, like a page of notes */
+.plain-list { gap: 0; background: var(--surface); border-radius: var(--r); box-shadow: var(--shadow); }
+.task.plain { background: transparent; box-shadow: none; border-radius: 0; border-bottom: 1px solid var(--line); padding-right: 6px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
+.task.plain:last-child { border-bottom: none; }
+.task.plain .task-body { cursor: inherit; padding: 10px 6px; }
+.task.plain .task-title { font-size: 16px; font-weight: 500; }
+.task-note { display: inline-block; max-width: min(36ch, 100%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.to-study { color: var(--muted); opacity: 0; transition: opacity .15s; }
+.task.plain:hover .to-study, .to-study:focus-visible { opacity: 1; }
+.to-study:hover { color: var(--accent); }
+@media (hover: none) { .to-study { opacity: .6; } }
+.subs { grid-column: 2 / -1; list-style: none; margin: -8px 0 8px -8px; padding: 0; display: grid; }
+.subtask { display: flex; align-items: center; gap: 2px; font-size: 15px; }
+.subtask .check.sm { width: 34px; height: 34px; }
+.subtask .check.sm > span { width: 18px; height: 18px; }
+.sub-title { min-width: 0; overflow-wrap: anywhere; }
+.subtask.done .sub-title { text-decoration: line-through; color: var(--muted); }
+.step.sub-edit { grid-template-columns: auto minmax(0, 1fr) auto; }
+.step.sub-edit.done .step-title { text-decoration: line-through; color: var(--muted); }
+/* The Study sidebar: a card above My tasks on a phone, and a column of its own on a wide screen */
+.side { max-width: 632px; margin: 0 auto; padding: 6px var(--side-r) 0 var(--side-l); }
+.side-in { display: grid; gap: 8px; padding: 14px 16px; border-radius: var(--r); background: var(--accent-soft); outline: 2px dashed transparent; outline-offset: -2px; transition: outline-color .15s, background .15s; }
+.side.drop .side-in { outline-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, var(--surface)); }
+.side-head { display: flex; align-items: center; gap: 8px; color: var(--accent); }
+.side-head h2 { margin: 0; font: 700 20px/1.2 var(--font-display); color: var(--ink); }
+.side-sub { margin: 0; font-size: 14px; color: var(--muted); }
+.side-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.side-list li:nth-child(n+4) { display: none; } /* on a phone the first few are enough */
+.side-task { width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 8px 10px; border: none; border-radius: 8px; background: var(--surface); color: var(--ink); text-align: left; font-size: 14px; font-weight: 600; }
+.side-task > span { min-width: 0; overflow-wrap: anywhere; }
+.side-task small { flex: none; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.side-task .dot { display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: var(--accent); animation: pulse 1.6s ease-in-out infinite; }
+.side-drop { display: none; margin: 0; padding: 12px; border: 1px dashed var(--accent); border-radius: 10px; color: var(--accent); font-size: 13px; font-weight: 600; text-align: center; }
+body.dragging .side-drop { display: block; }
+.side-go { justify-self: start; }
+body.dragging .side { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 22; background: var(--bg); padding-bottom: 6px; }
+@media (min-width: 1040px) {
+  body.side-on { padding-right: 320px; }
+  body.side-on .mini { right: 320px; }
+  .side, body.dragging .side { position: fixed; top: 0; right: 0; bottom: 0; z-index: 18; width: 320px; max-width: none; margin: 0; padding: 16px 16px 16px 0; overflow-y: auto; background: transparent; }
+  .side-in { min-height: 100%; align-content: start; background: var(--surface); box-shadow: var(--shadow); padding: 18px; }
+  .side-list li:nth-child(n+4) { display: block; }
+  .side-drop { display: block; border-color: var(--line); color: var(--muted); font-weight: 500; }
+  body.dragging .side-drop { border-color: var(--accent); color: var(--accent); }
+}
+/* A due time sits beside the date, behind a small clock until you want one */
+.clock-btn { color: var(--muted); }
+.due-time { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
+.due-time .text-input { width: auto; padding: 9px 10px; }
+.notes-box { resize: vertical; min-height: 64px; font: inherit; line-height: 1.45; }
+.study-offer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; margin-top: 22px; padding: 14px 16px; border-radius: var(--r); background: var(--accent-soft); }
+.study-offer > div { display: grid; gap: 2px; flex: 1 1 220px; }
+.study-offer span { font-size: 14px; color: var(--muted); }
+.study-offer .btn { color: var(--accent); }
 .mini-dot { color: var(--zone); }
 .mini-dot.still { animation: none; color: var(--warn); }
 .mini-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; font-size: 14px; }
@@ -617,8 +674,6 @@ body.dragging .tblock, body.dragging .task, body.dragging .rail { cursor: grabbi
 .now-tag { font-weight: 600; color: var(--accent); }
 .fstep.editing { grid-template-columns: 26px minmax(0, 1fr); align-items: start; }
 .fstep.check-row { grid-template-columns: 38px minmax(0, 1fr); gap: 6px; padding-block: 4px; }
-.fstep.check-row.batch-row { grid-template-columns: 38px minmax(0, 1fr) auto; }
-.batch-row .link { white-space: nowrap; min-height: 38px; padding-inline: 8px; }
 .panel-head h3 { min-width: 0; overflow-wrap: anywhere; }
 .list-switch { display: flex; align-items: flex-start; gap: 10px; margin: 4px 0 10px; font-size: 14px; cursor: pointer; }
 .list-switch input { width: 18px; height: 18px; margin: 2px 0 0; flex: none; accent-color: var(--accent); }
@@ -697,6 +752,7 @@ body.has-mini .toast { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 <header class="topbar" id="topbar"></header>
 <section class="next" id="next" aria-label="Next up" hidden></section>
 <aside class="day" id="day" aria-label="Today" hidden></aside>
+<aside class="side" id="side" aria-label="Study" hidden></aside>
 <div class="app"><main id="main"></main></div>
 <div class="mini" id="mini" hidden></div>
 <div class="focus" id="focus" hidden></div>
@@ -726,6 +782,8 @@ const ICON = {
   swap: '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h12l-3-3M17 17H5l3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
   grip: '<svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><g fill="currentColor"><circle cx="2.5" cy="3" r="1.4"/><circle cx="7.5" cy="3" r="1.4"/><circle cx="2.5" cy="8" r="1.4"/><circle cx="7.5" cy="8" r="1.4"/><circle cx="2.5" cy="13" r="1.4"/><circle cx="7.5" cy="13" r="1.4"/></g></svg>',
   notes: '<svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5M8 12h8M8 16h5"/></svg>',
+  clock: '<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  book: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 015.5 4H11v15H5.5A1.5 1.5 0 014 17.5zM20 5.5A1.5 1.5 0 0018.5 4H13v15h5.5a1.5 1.5 0 001.5-1.5z"/></svg>',
   gear: '<svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
 };
 
@@ -791,8 +849,16 @@ function normTask(id, d) {
   t.title = String(t.title || 'Untitled task');
   t.steps = Array.isArray(t.steps) ? t.steps.filter(s => s && s.id) : [];
   if (!isKey(t.due)) t.due = null;
+  if (!t.due || !/^\d\d:\d\d$/.test(t.dueTime || '')) t.dueTime = null; // a time needs a day
+  t.notes = typeof t.notes === 'string' ? t.notes : '';
   t.createdAt = t.createdAt || Date.now();
   t.archived = !!t.archived;
+  // Tasks from before Study tasks: anything with steps, minutes or time worked on it is one. A plain task's
+  // single step, named the same as the task, was only there so Start worked, so it goes.
+  if (typeof t.study !== 'boolean') {
+    t.study = t.steps.length > 1 || t.steps.some(s => s.est || s.spent || s.actual) || !!t.template || !!t.list;
+    if (!t.study && t.steps.length === 1 && t.steps[0].title === t.title) t.steps = [];
+  }
   return t;
 }
 
@@ -805,29 +871,22 @@ const state = {
   auth: { mode: 'signin', email: '' }
 };
 
-const byDue = (a, b) => (a.due || '9999').localeCompare(b.due || '9999') || a.createdAt - b.createdAt;
-const activeTasks = () => [...state.tasks.values()].filter(t => !t.archived).sort(byDue);
+const byDue = (a, b) => ((a.due || '9999') + (a.dueTime || '99')).localeCompare((b.due || '9999') + (b.dueTime || '99')) || a.createdAt - b.createdAt;
+const openTasks = () => [...state.tasks.values()].filter(t => !t.archived).sort(byDue);
+// Two kinds of task. A plain one is a line on your list, with a due date, a description and subtasks if you like.
+// A Study task is one big enough to break into timed steps, and only those are timed and planned on Today.
+const studyTasks = () => openTasks().filter(t => t.study);
+const plainTasks = () => openTasks().filter(t => !t.study);
 const archivedTasks = () => [...state.tasks.values()].filter(t => t.archived).sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0));
 const stepsLeft = t => t.steps.filter(s => !s.done);
 // A task of quick steps runs as one checklist: one timer for all of it, and you tick steps off as you go, with no
 // stop after each one. Steps under 10 minutes, or with none set, make one. The switch in its details decides otherwise.
 const isList = t => !!t && (t.list ?? (t.steps.length >= 2 && t.steps.every(st => !st.est || st.est < 10)));
 const LIST_STEP_MIN = 5; // the time a checklist plans for a step with no minutes
-// A quick task: all of it has minutes adding up to 15 or less, and it isn't planned for a later day. So what's left
-// of a longer task is never quick. Starting one from the list runs it with other quick tasks on one timer, up to 30 minutes.
-const QUICK_MIN = 15, BATCH_MAX_MIN = 30;
-const quickLeft = t => stepsLeft(t).reduce((x, s) => x + s.est, 0);
-function quickTask(t) {
-  const left = t && !t.archived ? stepsLeft(t) : [];
-  if (!left.length || !t.steps.every(s => s.est) || t.steps.reduce((x, s) => x + s.est, 0) > QUICK_MIN) return false;
-  const p = plannedOf(t.id);
-  return !(p && p.date > dateKey());
-}
-// The tasks a running checklist covers: one task's steps, or a batch of quick tasks.
-const listTasks = a => !a?.list ? [] : (a.batch || [a.taskId]).map(id => state.tasks.get(id)).filter(Boolean);
-const inList = (a, id) => !!a?.list && (a.batch ? a.batch.includes(id) : a.taskId === id);
-const listStepsLeft = a => listTasks(a).flatMap(stepsLeft);
-const listOwner = (a, sid) => listTasks(a).find(t => t.steps.some(s => s.id === sid));
+// The task a running checklist covers.
+const listTask = a => a?.list ? state.tasks.get(a.taskId) || null : null;
+const inList = (a, id) => !!a?.list && a.taskId === id;
+const listStepsLeft = a => listTask(a) ? stepsLeft(listTask(a)) : [];
 const UNTIMED_STOP_MIN = 120; // a step with no minutes counts up, and pauses itself after this long so it can't be forgotten
 const findStep = (tid, sid) => state.tasks.get(tid)?.steps.find(s => s.id === sid);
 const elapsedSec = (a, now = Date.now()) => (a.carry || 0) + ((a.pausedAt || now) - a.startedAt - (a.pausedMs || 0)) / 1000;
@@ -854,7 +913,7 @@ function stepMinLeft(st) {
 }
 const stepMinWords = st => fmtMin(stepMinLeft(st)) + (stepBegun(st) ? ' left' : '');
 // A running checklist counts down as a whole.
-const listLeft = (a, t) => a?.list && !a.batch && a.taskId === t.id && a.target != null ? Math.max(1, Math.ceil((a.target - elapsedSec(a)) / 60)) : null;
+const listLeft = (a, t) => a?.list && a.taskId === t.id && a.target != null ? Math.max(1, Math.ceil((a.target - elapsedSec(a)) / 60)) : null;
 const minLeft = t => listLeft(state.meta.session?.active, t) ?? stepsLeft(t).reduce((a, s) => a + (s.est || !isList(t) ? stepMinLeft(s) : LIST_STEP_MIN), 0);
 
 const GAP_SEC = 60; // the pause between steps before the next one starts by itself
@@ -872,13 +931,14 @@ const CHECK_MIN = 0; // minutes between "Still working?" notifications. Off unle
 const PROGRESS_MIN = 45; // a step planned this long or longer is a long one: its break asks how far along you are
 const CHECK_WAIT_MIN = 3; // how long a "Still working?" notification waits for an answer
 
+const hhmmMin = v => { const [h, m] = String(v).split(':').map(Number); return h * 60 + m; };
 function dueInfo(t) {
   if (!t.due) return null;
-  const today = dateKey();
+  const today = dateKey(), at = t.dueTime ? `, ${clockAt(hhmmMin(t.dueTime))}` : '';
   if (!t.archived && t.due < today) return { text: `Was due ${t.due === addDays(today, -1) ? 'yesterday' : fmtDayShort(t.due)}`, cls: 'soon', past: true };
-  if (t.due === today) return { text: 'Due today', cls: 'soon' };
-  if (t.due === addDays(today, 1)) return { text: 'Due tomorrow', cls: 'soon' };
-  return { text: `Due ${fmtDayShort(t.due)}`, cls: '' };
+  if (t.due === today) return { text: `Due today${at}`, cls: 'soon' };
+  if (t.due === addDays(today, 1)) return { text: `Due tomorrow${at}`, cls: 'soon' };
+  return { text: `Due ${fmtDayShort(t.due)}${at}`, cls: '' };
 }
 const dueHTML = t => { const d = dueInfo(t); return d ? `<span class="due ${d.cls}">${esc(d.text)}</span>` : ''; };
 const dueWords = t => t.due < dateKey() ? 'is overdue' : t.due === dateKey() ? 'is due today' : 'is due tomorrow';
@@ -906,9 +966,9 @@ function nextStep(t, s, exceptId) {
   return left.find(x => !skipped.has(x.id)) || left[0] || null;
 }
 // A deadline is close when something due today or tomorrow (or overdue) still has steps left.
-const tightTask = () => activeTasks().find(t => t.due && t.due <= addDays(dateKey(), 1) && stepsLeft(t).length) || null;
+const tightTask = () => studyTasks().find(t => t.due && t.due <= addDays(dateKey(), 1) && stepsLeft(t).length) || null;
 // Another task to switch to instead of taking a full break. What's on today's timeline comes first.
-const switchTarget = currentId => nextPlanned(currentId)?.task || activeTasks().find(t => t.id !== currentId && stepsLeft(t).length) || null;
+const switchTarget = currentId => nextPlanned(currentId)?.task || studyTasks().find(t => t.id !== currentId && stepsLeft(t).length) || null;
 
 /* Ways of working you can try. "work" is minutes of work before a break (or, for task rotation, a switch). */
 const METHODS = [
@@ -1419,7 +1479,7 @@ function taskRoom(t, steps = stepsLeft(t)) {
   if (list) return { min: list, guess: false };
   let min = 0, guess = false;
   for (const st of steps) {
-    if (a && !a.batch && a.stepId === st.id) {
+    if (a && a.stepId === st.id) {
       const el = elapsedSec(a), target = targetSec(a, st);
       if (target != null) min += Math.max(0, target - el) / 60;
       else { min += Math.max(5, NO_EST_MIN - el / 60); guess = true; } // counting up: a little room, a guess
@@ -1442,7 +1502,7 @@ function sizedPlan(p, id, min) {
   const room = i => { const t = state.tasks.get(i.taskId); return taskRoom(t, itemSteps(i, t, p)).min; };
   return { ...p, items: p.items.map(i => i.id === id ? withExtra(i, min - room(i)) : i) };
 }
-const onPlan = t => !!t && !t.archived && (!t.steps.length || stepsLeft(t).length > 0);
+const onPlan = t => !!t && !t.archived && t.study && (!t.steps.length || stepsLeft(t).length > 0);
 const onTimeline = i => { const t = state.tasks.get(i.taskId); return !!i.taskId && onPlan(t) && (!i.stepId || stepsLeft(t).some(st => st.id === i.stepId)); };
 const stepPlanned = id => dayPlan().items.some(i => i.stepId === id);
 const blockName = b => (b.step || b.task).title;
@@ -1566,6 +1626,7 @@ function render() {
   renderMini();
   renderFocus();
   renderDay();
+  renderSide();
   showPip();
   paintClock();
   leaveFocus();
@@ -1575,11 +1636,11 @@ function renderMain() {
   // The working screen covers the list, so it's redrawn when you go back to it. That keeps every tap quick on slow computers.
   if (state.focusOpen && state.ready) return;
   const main = $('#main');
-  $('#topbar').innerHTML = state.ready && Store.mode !== 'signin' && state.view === 'home' ? topbarHTML() : '';
+  $('#topbar').innerHTML = state.ready && Store.mode !== 'signin' && (state.view === 'home' || state.view === 'study') ? topbarHTML() : '';
   renderNext();
   if (!state.ready) { main.innerHTML = '<div class="loading"><span class="pulse"></span>Loading your tasks…</div>'; return; }
   if (Store.mode === 'signin') { main.innerHTML = authHTML(); return; }
-  main.innerHTML = state.view === 'archive' ? archiveHTML() : state.view === 'history' ? historyPageHTML() : homeHTML();
+  main.innerHTML = state.view === 'archive' ? archiveHTML() : state.view === 'history' ? historyPageHTML() : state.view === 'study' ? studyHTML() : homeHTML();
   if (state.view === 'history') renderPerf();
 }
 
@@ -1706,7 +1767,7 @@ function gtShape(items) {
   // A subtask whose parent is finished has nothing to sit under, so it stands on its own.
   return named.filter(i => !ids.has(i.parent)).sort(byPosition).map(i => {
     const due = String(i.due || '').slice(0, 10); // Google keeps only the date here, written as midnight UTC, so it must not shift with your time zone
-    return { id: i.id, title: i.title.trim(), due: isKey(due) ? due : null, subs: named.filter(s => s.parent === i.id).sort(byPosition).map(s => s.title.trim()) };
+    return { id: i.id, title: i.title.trim(), due: isKey(due) ? due : null, notes: String(i.notes || '').trim(), subs: named.filter(s => s.parent === i.id).sort(byPosition).map(s => s.title.trim()) };
   });
 }
 
@@ -1935,9 +1996,8 @@ function gtAdd() {
   const g = state.gt, added = gtAdded(), now = Date.now(), fromGoogle = g.type === 'gtasks';
   const picks = g.lists.flatMap(l => l.tasks).filter(t => g.picked.has(t.id) && !added.has(t.id));
   const made = picks.map((p, i) => ({
-    id: newId('t'), title: p.title, due: p.due, createdAt: now + i, archived: false, completedAt: null, ...(fromGoogle ? { googleTaskId: p.id } : {}),
-    // With no steps, the task is one step of its own, so Start works straight away.
-    steps: (p.subs.length ? p.subs : [p.title]).map(title => ({ id: newId('s'), title, est: null, done: false, actual: null, doneAt: null }))
+    id: newId('t'), title: p.title, due: p.due, notes: p.notes || '', study: false, createdAt: now + i, archived: false, completedAt: null, ...(fromGoogle ? { googleTaskId: p.id } : {}),
+    steps: p.subs.map(title => ({ id: newId('s'), title, est: null, done: false, actual: null, doneAt: null }))
   }));
   made.forEach(saveTask);
   state.gt = null; state.layer = null; renderLayer(); render();
@@ -2016,7 +2076,8 @@ function topbarHTML() {
   return `<div class="brand-row"><div class="brand">${ICON.mark}<span class="brand-name">Paced</span></div>
     <div class="row-actions"><button class="btn ghost small" data-act="open-notes" title="Jot down a thought (press N)" aria-label="Notes${noteCount() ? `, ${noteCount()}` : ''}">${ICON.notes}<span class="notes-word">Notes</span>${noteCount() ? `<span class="count">${noteCount()}</span>` : ''}</button>
     <button class="btn ghost small" data-act="show-history">History</button>
-    <button class="icon-btn" data-act="open-look" title="Settings" aria-label="Settings">${ICON.gear}</button></div></div>`;
+    <button class="icon-btn" data-act="open-look" title="Settings" aria-label="Settings">${ICON.gear}</button></div></div>
+    ${state.view === 'study' ? `<div class="mode-row"><button class="btn ghost small" data-act="show-home">${ICON.back}My tasks</button><span class="mode-name">${ICON.book}Study Mode</span></div>` : ''}`;
 }
 
 /* ----- Next up: the one thing to start, so opening Paced never begins with a choice ----- */
@@ -2030,7 +2091,7 @@ function nextUp() {
     const st = b.step || itemSteps(b.item, b.task, dayPlan())[0] || nextStep(b.task, null);
     return { t: b.task, st, why: b.start > now + PLAN_SNAP ? `On your timeline at ${clockAt(b.start)}` : 'First on your timeline' };
   }
-  const list = activeTasks().filter(ready), soon = list.find(t => t.due && t.due <= addDays(dateKey(), 1));
+  const list = studyTasks().filter(ready), soon = list.find(t => t.due && t.due <= addDays(dateKey(), 1));
   const t = soon || list[0];
   return t ? { t, st: nextStep(t, null), why: soon ? dueInfo(t).text : 'Top of your list' } : null;
 }
@@ -2062,7 +2123,7 @@ function nextHTML() {
     <button class="btn primary" data-act="next-start" data-id="${x.t.id}" data-step="${x.st.id}">${ICON.play}Start</button></div>`;
 }
 function renderNext() {
-  const el = $('#next'), html = state.ready && Store.mode !== 'signin' && state.view === 'home' ? nextHTML() : '';
+  const el = $('#next'), html = state.ready && Store.mode !== 'signin' && state.view === 'study' ? nextHTML() : '';
   el.hidden = !html;
   el.innerHTML = html;
 }
@@ -2146,19 +2207,24 @@ function parseQuickSteps(text) {
   const share = () => spare ? Math.max(1, Math.floor(spare / blank) + (n++ < spare % blank ? 1 : 0)) : null;
   return { title: head.title, due, headMin: head.min, steps: steps.map(x => ({ title: x.title, min: x.min || share() })) };
 }
+// On My tasks a line is a plain task, and a colon with commas gives it subtasks. Minutes mean it's to be timed,
+// so a line with minutes goes to Study, as does a template's name. In Study Mode every line is a Study task.
+const quickStudy = (p, q) => state.view === 'study' || (p ? !!p.headMin || p.steps.some(x => x.min) : !!q.min);
 function quickHint(text) {
   if (!text.trim()) return '';
-  const p = parseQuickSteps(text);
+  const p = parseQuickSteps(text), home = state.view !== 'study';
+  if (p && home && !quickStudy(p)) return `Adds <b>${esc(p.title)}</b> with ${p.steps.length} subtasks${p.due ? ` · due ${esc(fmtFullDay(p.due))}` : ''}`;
   if (p) {
     const min = p.steps.reduce((x, y) => x + (y.min || 0), 0), up = p.steps.filter(y => !y.min).length;
     const sum = min && p.headMin && min !== p.headMin ? `the steps add up to ${fmtMin(min)}, not ${fmtMin(p.headMin)}` : min ? fmtMin(min) : '';
     const count = up && min ? `${up} without minutes` : '';
-    return `Adds <b>${esc(p.title)}</b> with ${p.steps.length} steps${[sum, count].filter(Boolean).map(x => ` · ${x}`).join('')}${p.due ? ` · due ${esc(fmtFullDay(p.due))}` : ''}`;
+    return `Adds <b>${esc(p.title)}</b>${home ? ' to Study' : ''} with ${p.steps.length} steps${[sum, count].filter(Boolean).map(x => ` · ${x}`).join('')}${p.due ? ` · due ${esc(fmtFullDay(p.due))}` : ''}`;
   }
   const q = parseQuick(text), x = findTemplate(q.title);
   if (!q.title) return 'Type a name for the task';
-  if (x) return `Uses your template <b>${esc(x.name)}</b>: ${esc(templateWords({ ...x, uses: 0 }))}${q.due ? ` · due ${esc(fmtFullDay(q.due))}` : ''}`;
-  return `Adds <b>${esc(q.title)}</b>${q.min ? ` · ${fmtMin(q.min)}` : ' · no minutes needed, it counts up'}${q.due ? ` · due ${esc(fmtFullDay(q.due))}` : ''}`;
+  if (x) return `Uses your template <b>${esc(x.name)}</b>${home ? ' (in Study)' : ''}: ${esc(templateWords({ ...x, uses: 0 }))}${q.due ? ` · due ${esc(fmtFullDay(q.due))}` : ''}`;
+  if (home && !q.min) return `Adds <b>${esc(q.title)}</b>${q.due ? ` · due ${esc(fmtFullDay(q.due))}` : ''}`;
+  return `Adds <b>${esc(q.title)}</b>${home ? ' to Study' : ''}${q.min ? ` · ${fmtMin(q.min)}` : ' · no minutes needed, it counts up'}${q.due ? ` · due ${esc(fmtFullDay(q.due))}` : ''}`;
 }
 function quickAdd() {
   const el = $('#quick-input'), p = parseQuickSteps(el.value), q = p ? { title: p.title, due: p.due } : parseQuick(el.value);
@@ -2166,18 +2232,19 @@ function quickAdd() {
   const x = !p && findTemplate(q.title);
   if (x) { quickFromTemplate(x, q.due); return; }
   const step = (title, est) => ({ id: newId('s'), title, est: est || null, done: false, actual: null, doneAt: null });
-  const t = { id: newId('t'), title: q.title, due: q.due, createdAt: Date.now(), archived: false, completedAt: null,
-    steps: p ? p.steps.map(y => step(y.title, y.min)) : [step(q.title, q.min)] };
+  const study = quickStudy(p, q);
+  const t = { id: newId('t'), title: q.title, due: q.due, notes: '', study, createdAt: Date.now(), archived: false, completedAt: null,
+    steps: p ? p.steps.map(y => step(y.title, study ? y.min : null)) : study ? [step(q.title, q.min)] : [] };
   saveTask(t);
   state.quick = '';
   render();
   $('#quick-input')?.focus();
-  toast(`Added “${t.title}”`, 'Undo', () => { removeTask(t.id); render(); });
+  toast(`Added “${t.title}”${study && state.view !== 'study' ? ' to Study' : ''}`, 'Undo', () => { removeTask(t.id); render(); });
 }
 // The same as the New task sheet would make from the template, without opening it.
 function taskFromTemplate(x, due, id = newId('t')) {
   const d = templateDraft(x);
-  return { id, title: x.name, due: due || null, createdAt: Date.now(), archived: false, completedAt: null, template: x.id, list: x.list,
+  return { id, title: x.name, due: due || null, createdAt: Date.now(), archived: false, completedAt: null, study: true, template: x.id, list: x.list,
     steps: d.steps.map(st => ({ id: newId('s'), title: st.title, est: st.est || null, ...(st.real && st.est ? { real: true } : {}), done: false, actual: null, doneAt: null })) };
 }
 function quickFromTemplate(x, due) {
@@ -2187,39 +2254,119 @@ function quickFromTemplate(x, due) {
   state.quick = '';
   render();
   $('#quick-input')?.focus();
-  toast(`Added “${t.title}” from your template`, 'Undo', () => { removeTask(t.id); state.meta.templates = templates().map(y => y.id === x.id ? { ...y, uses: Math.max(0, (y.uses || 1) - 1) } : y); saveMeta(); render(); });
+  toast(`Added “${t.title}” from your template${state.view !== 'study' ? ' to Study' : ''}`, 'Undo', () => { removeTask(t.id); state.meta.templates = templates().map(y => y.id === x.id ? { ...y, uses: Math.max(0, (y.uses || 1) - 1) } : y); saveMeta(); render(); });
 }
-const quickHTML = () => `<form class="quick-add" id="quick-add">
-    <input id="quick-input" class="text-input" autocomplete="off" enterkeyhint="done" value="${esc(state.quick || '')}" placeholder="Add a task" aria-label="Add a task. You can end it with minutes like 40m and a day like fri, and add steps after a colon." aria-describedby="quick-hint">
+const quickHTML = study => `<form class="quick-add" id="quick-add">
+    <input id="quick-input" class="text-input" autocomplete="off" enterkeyhint="done" value="${esc(state.quick || '')}" placeholder="${study ? 'Add a Study task' : 'Add a task'}" aria-label="${study ? 'Add a Study task. You can end it with minutes like 40m and a day like fri, and add steps after a colon.' : 'Add a task. You can end it with a day like fri, and add subtasks after a colon.'}" aria-describedby="quick-hint">
     <button type="submit" class="btn primary">${ICON.plus}Add</button>
   </form>
   <div class="quick-foot"><p class="quick-hint" id="quick-hint" aria-live="polite">${quickHint(state.quick || '')}</p>
-    ${draftHas(state.draft) ? '<button type="button" class="link" data-act="open-add">Finish your draft</button>' : ''}</div>`;
+    ${study && draftHas(state.draft) ? '<button type="button" class="link" data-act="open-add">Finish your draft</button>' : ''}</div>`;
 
 function homeSub(list) {
   const left = list.reduce((a, t) => a + minLeft(t), 0);
   return `${list.length} ${list.length === 1 ? 'task' : 'tasks'}${left ? ` · about ${fmtMin(left)} of work` : ''}`;
 }
+// My tasks: a plain list, like a page of notes. Each task is a circle, its name and a grey line, with its subtasks under it.
 function homeHTML() {
-  const list = activeTasks(), done = archivedTasks().length, lay = list.length ? layoutDay() : null;
+  const list = plainTasks(), done = archivedTasks().length;
   const doneLink = done ? `<button class="done-row" data-act="show-archive"><span>Completed (${done})</span>${ICON.back}</button>` : '';
   return `<div class="title-row"><h1>My tasks</h1></div>
-  ${list.length ? `${quickHTML()}
-  <ul class="tasks">${list.map(t => taskHTML(t, lay)).join('')}</ul>
-  ${doneLink}` : `
-  <p class="sub">Nothing to do yet</p>
-  ${quickHTML()}
+  ${quickHTML(false)}
+  ${list.length ? `<ul class="tasks plain-list">${list.map(plainHTML).join('')}</ul>` : `
   <section class="empty">
-    <h2>Here’s how Paced works</h2>
+    <h2>${studyTasks().length ? 'Nothing else on your list' : 'Nothing to do yet'}</h2>
     <ol class="how-list">
-      <li>Type a task in the box above. Minutes are optional, like “essay 40m”.</li>
-      <li>Press <b>Start</b>. Paced times it and tells you when it’s time for a break. Tasks of 15 minutes or less run together on one timer.</li>
-      <li>Add steps in the same line after a colon, like “essay 45m: outline, draft, edit”.</li>
+      <li>Type a task in the box above and press Enter. End it with a day, like “call the dentist fri”.</li>
+      <li>Tap a task to give it a due date, a time, or a description with subtasks.</li>
+      <li>Something big? Drag it onto <b>Study</b>, or tap ${ICON.book} beside it, to break it into small timed steps.</li>
     </ol>
     <div class="row"><button class="btn ghost" data-act="open-import">Import tasks from elsewhere</button></div>
-  </section>
-  ${doneLink}`}
+  </section>`}
+  ${doneLink}
   ${savedLine()}`;
+}
+// The grey line under a plain task: the start of its description, how many subtasks are done, and when it's due.
+function plainLine(t) {
+  const parts = [], due = dueInfo(t), note = t.notes.trim().split('\n')[0];
+  if (note) parts.push(`<span class="task-note">${esc(note)}</span>`);
+  if (t.steps.length > 1 || (t.steps.length && stepsLeft(t).length < t.steps.length)) parts.push(`${t.steps.length - stepsLeft(t).length} of ${t.steps.length} done`);
+  if (t.due && !due?.past) parts.push(dueHTML(t));
+  return parts.join(' · ');
+}
+function plainHTML(t) {
+  const due = dueInfo(t), line = plainLine(t);
+  return `<li class="task plain" data-drag="plain" data-id="${t.id}" title="Drag onto Study to break it into steps">
+    <button class="check" data-act="complete-task" data-id="${t.id}" title="Mark as done" aria-label="Mark “${esc(t.title)}” as done"><span>${ICON.check}</span></button>
+    <button class="task-body" data-act="open-task" data-id="${t.id}">
+      <span class="task-title">${esc(t.title)}</span>
+      ${line ? `<span class="task-meta">${line}</span>` : ''}
+    </button>
+    <div class="task-acts"><button class="icon-btn to-study" data-act="make-study" data-id="${t.id}" title="Make it a Study task" aria-label="Make “${esc(t.title)}” a Study task">${ICON.book}</button></div>
+    ${t.steps.length ? `<ul class="subs">${t.steps.map(s => `<li class="subtask${s.done ? ' done' : ''}">
+      <button class="check sm${s.done ? ' on' : ''}" data-act="toggle-step" data-id="${t.id}" data-step="${s.id}" aria-pressed="${s.done}" aria-label="${s.done ? 'Mark as not done' : 'Mark as done'}: ${esc(s.title)}"><span>${ICON.check}</span></button>
+      <span class="sub-title">${esc(s.title)}</span></li>`).join('')}</ul>` : ''}
+    ${due?.past ? `<div class="task-ask"><span>${esc(due.text)}</span><button class="link" data-act="due-today" data-id="${t.id}">Move to today</button></div>` : ''}
+  </li>`;
+}
+
+function homeSub(list) {
+  const left = list.reduce((a, t) => a + minLeft(t), 0);
+  return `${list.length} ${list.length === 1 ? 'task' : 'tasks'}${left ? ` · about ${fmtMin(left)} of work` : ''}`;
+}
+// Study Mode: big tasks, broken into timed steps, with Next up and the day's timeline above them.
+function studyHTML() {
+  const list = studyTasks(), lay = list.length ? layoutDay() : null;
+  return `<div class="title-row"><h1>Study tasks</h1></div>
+  ${list.length ? `${quickHTML(true)}
+  <ul class="tasks">${list.map(t => taskHTML(t, lay)).join('')}</ul>` : `
+  <p class="sub">No Study tasks yet</p>
+  ${quickHTML(true)}
+  <section class="empty">
+    <h2>Study tasks are for the big things</h2>
+    <ol class="how-list">
+      <li>Add one above, or drag a task from My tasks onto <b>Study</b>. Minutes are optional, like “essay 40m”.</li>
+      <li>Break it into small steps after a colon, like “essay 45m: outline, draft, edit”, or in its details.</li>
+      <li>Press <b>Start</b>. Paced times each step and tells you when it’s time for a break.</li>
+    </ol>
+  </section>`}
+  ${savedLine()}`;
+}
+
+/* ----- the Study sidebar: beside My tasks on a wide screen, and a card above it on a phone ----- */
+function sideHTML() {
+  const list = studyTasks(), a = state.meta.session?.active;
+  return `<div class="side-in">
+    <div class="side-head">${ICON.book}<h2>Study</h2>${list.length ? `<span class="count">${list.length}</span>` : ''}</div>
+    <p class="side-sub">${list.length ? homeSub(list) : 'For big tasks you break into small, timed steps.'}</p>
+    ${list.length ? `<ul class="side-list">${list.map(t => `<li><button class="side-task" data-act="side-open" data-id="${t.id}">
+      <span>${a?.taskId === t.id ? '<span class="dot" aria-hidden="true"></span>' : ''}${esc(t.title)}</span><small>${esc(minWords(t))}</small></button></li>`).join('')}</ul>` : ''}
+    <p class="side-drop" aria-hidden="true">Drop a task here to make it a Study task</p>
+    <button class="btn primary side-go" data-act="show-study">${ICON.book}Open Study Mode</button>
+  </div>`;
+}
+function renderSide() {
+  const el = $('#side'), show = state.ready && Store.mode !== 'signin' && state.view === 'home' && !state.focusOpen;
+  el.hidden = !show;
+  document.body.classList.toggle('side-on', show);
+  el.innerHTML = show ? sideHTML() : '';
+}
+// Marking a task Study gives it a step of its own if it has none, so Start works. Back to plain, it comes off your timeline.
+function setStudy(id, on) {
+  const t = state.tasks.get(id); if (!t || t.study === on) return;
+  if (!on && (state.meta.session?.active?.taskId === id)) { toast('Stop the timer on it first.'); return; }
+  const before = clone(t);
+  t.study = on;
+  if (on && !t.steps.length) t.steps = [{ id: newId('s'), title: t.title, est: null, done: false, actual: null, doneAt: null }];
+  if (!on) {
+    if (t.steps.length === 1 && t.steps[0].title === t.title && !t.steps[0].done) t.steps = [];
+    if (plannedOf(id)) setPlan(id, null);
+  }
+  saveTask(t);
+  state.layer = null; renderLayer();
+  render();
+  if (on) toast(`“${t.title}” is a Study task now`, 'Open Study Mode', () => { state.view = 'study'; render(); window.scrollTo(0, 0); openDetail(id); });
+  else toast(`“${t.title}” is back on My tasks`, 'Undo', () => { saveTask(before); render(); });
 }
 
 /* ----- the timeline: a card above your list, with time running left to right ----- */
@@ -2414,7 +2561,7 @@ function taskMenuHTML(b, lay) {
   const sub = `<p class="dm-sub">${b.step ? `From “${esc(t.title)}” · ` : ''}${rangeWords(b.start, b.end)} · ${fmtMin(b.min)}${late ? ' · past your work hours' : ''}</p>`;
   const details = `<button class="btn ghost" data-act="sel-open" data-id="${t.id}">Edit task</button>`;
   if (item.front) return menuHead(blockName(b)) + sub + `<div class="dm-row"><button class="btn primary" data-act="sel-show">Open timer</button>${details}</div>`;
-  const others = activeTasks().filter(x => x.id !== t.id && onPlan(x) && !lay.blocks.some(y => y.item.front && y.task.id === x.id));
+  const others = studyTasks().filter(x => x.id !== t.id && onPlan(x) && !lay.blocks.some(y => y.item.front && y.task.id === x.id));
   const rows = b.step ? '' : others.map(x => {
     const on = lay.blocks.find(y => y.task.id === x.id);
     return `<li><button data-act="sel-swap" data-id="${x.id}"><span>${esc(x.title)}</span><small>${on ? `Swaps with ${clockAt(on.start)}` : fmtMin(taskRoom(x).min)}</small></button></li>`;
@@ -2542,7 +2689,7 @@ function dayFoldHTML() {
     </button>`;
 }
 function renderDay(how) {
-  const el = $('#day'), show = state.ready && Store.mode !== 'signin' && state.view === 'home' && !state.focusOpen && activeTasks().length > 0, wasHidden = el.hidden;
+  const el = $('#day'), show = state.ready && Store.mode !== 'signin' && state.view === 'study' && !state.focusOpen && studyTasks().length > 0, wasHidden = el.hidden;
   el.hidden = !show;
   if (!show) { daySel = null; return; }
   el.classList.toggle('folded', !dayOpen);
@@ -2685,7 +2832,7 @@ function showMinLeft() {
   if (!row) return;
   row.textContent = minWords(t);
   const sub = $('#main [data-left="all"]');
-  if (sub) sub.textContent = homeSub(activeTasks());
+  if (sub) sub.textContent = homeSub(studyTasks());
 }
 // The one grey line under a task: time left, steps, and when. Its minutes count down while the task runs.
 const minWords = t => { const a = state.meta.session?.active, left = minLeft(t); return left ? fmtMin(left) + (stepsLeft(t).some(stepBegun) || (a?.list && a.taskId === t.id) ? ' left' : '') : ''; };
@@ -2891,18 +3038,19 @@ function archiveHTML() {
   ${list.length ? `<ul class="tasks done-list">${list.map(t => {
     const took = t.steps.reduce((a, s) => a + (s.actual || 0), 0);
     const meta = [t.completedAt ? `Finished ${fmtMonthDay(dateKey(new Date(t.completedAt)))}` : 'Finished'];
-    if (t.steps.length) meta.push(`${t.steps.length} ${t.steps.length === 1 ? 'step' : 'steps'}`);
+    if (t.steps.length) meta.push(`${t.steps.length} ${t.study ? (t.steps.length === 1 ? 'step' : 'steps') : (t.steps.length === 1 ? 'subtask' : 'subtasks')}`);
+    if (t.study) meta.push('Study');
     if (took >= 60) meta.push(`${fmtDur(took)} of work`);
     return `<li class="task">
       <span class="check on" aria-hidden="true"><span>${ICON.check}</span></span>
       <div class="task-body"><span class="task-title">${esc(t.title)}</span><span class="task-meta">${meta.join(' · ')}</span></div>
       <div class="row-actions">
-        <button class="btn ghost small" data-act="tpl-save" data-id="${t.id}" title="Keep this task, with its real times, to add again">${t.template && templates().some(x => x.id === t.template) ? 'Update template' : 'Save as template'}</button>
+        ${t.study ? `<button class="btn ghost small" data-act="tpl-save" data-id="${t.id}" title="Keep this task, with its real times, to add again">${t.template && templates().some(x => x.id === t.template) ? 'Update template' : 'Save as template'}</button>` : ''}
         <button class="btn ghost small" data-act="restore" data-id="${t.id}" title="Put this task back on your list">Put back</button>
         <button class="icon-btn" data-act="purge" data-id="${t.id}" title="Delete" aria-label="Delete “${esc(t.title)}” for good">${ICON.trash}</button>
       </div>
     </li>`;
-  }).join('')}</ul>` : '<section class="empty"><p>When you finish every step of a task, it moves here automatically. You can put it back on your list, or delete it for good.</p></section>'}`;
+  }).join('')}</ul>` : '<section class="empty"><p>Tasks you tick off move here, and so does a Study task once every step is done. You can put it back on your list, or delete it for good.</p></section>'}`;
 }
 
 function renderMini() {
@@ -2937,7 +3085,7 @@ function liveClock(now = Date.now()) {
   if (!s) return null;
   if (s.active) {
     const a = s.active, st = findStep(a.taskId, a.stepId), el = elapsedSec(a, now), target = targetSec(a, st);
-    return { label: a.batch ? 'Quick tasks' : a.list ? state.tasks.get(a.taskId)?.title || 'Working' : st ? st.title : 'Working', left: target == null ? el : target - el, over: target != null && el > target, late: target != null && el > target + calmSec(target), paused: !!a.pausedAt && !a.autoStopped };
+    return { label: a.list ? state.tasks.get(a.taskId)?.title || 'Working' : st ? st.title : 'Working', left: target == null ? el : target - el, over: target != null && el > target, late: target != null && el > target + calmSec(target), paused: !!a.pausedAt && !a.autoStopped };
   }
   if (!s.gap) return null;
   const plan = gapPlan(s), left = (s.gap.until - now) / 1000;
@@ -2954,7 +3102,7 @@ let focusOpener = null, focusBack = null; // the same for the timer screen, and 
 const focusKey = x => { const d = x?.dataset; return !x || x === document.body ? null : x.id ? '#' + CSS.escape(x.id) : d?.act ? `[data-act="${CSS.escape(d.act)}"]${d.v != null ? `[data-v="${CSS.escape(d.v)}"]` : ''}${d.id ? `[data-id="${CSS.escape(d.id)}"]` : ''}` : null; };
 function setBehind() {
   const sheet = !!state.layer, covered = sheet || (state.focusOpen && state.ready);
-  ['#topbar', '#next', '#day', '.app', '#mini'].forEach(q => { const x = $(q); if (x) x.inert = covered; });
+  ['#topbar', '#next', '#day', '#side', '.app', '#mini'].forEach(q => { const x = $(q); if (x) x.inert = covered; });
   $('#focus').inert = sheet;
 }
 function renderLayer(enter) {
@@ -2986,6 +3134,16 @@ const sheetHead = title => `<div class="sheet-head"><h2>${esc(title)}</h2><butto
 /* ----- the due date picker, for a new task or the one that's open ----- */
 // Paced draws this itself because a browser's date box reports half-typed dates, and its calendar closes when the sheet redraws.
 const dueValue = () => state.layer?.type === 'add' ? state.draft?.due : state.tasks.get(state.layer?.id)?.due;
+const dueTimeValue = () => (state.layer?.type === 'add' ? state.draft?.dueTime : state.tasks.get(state.layer?.id)?.dueTime) || null;
+// The clock beside the date adds a time. A time with no day yet is today's.
+function setDueTime(v) {
+  const L = state.layer, x = L?.type === 'add' ? state.draft : state.tasks.get(L?.id);
+  if (!x) return;
+  if (v && !x.due) x.due = dateKey();
+  x.dueTime = v || null;
+  state.timePick = false;
+  if (L.type !== 'add') { saveTask(x); render(); }
+}
 const monthKey = (month, n = 0) => { const d = keyDate(month + '-01'); d.setMonth(d.getMonth() + n); return dateKey(d).slice(0, 7); };
 
 function calHTML(due, noPast, top = '', bottom = '') {
@@ -3010,11 +3168,15 @@ function calHTML(due, noPast, top = '', bottom = '') {
 }
 
 function dueFieldHTML() {
-  const due = dueValue(), soon = due && dueInfo({ due })?.cls;
+  const due = dueValue(), time = dueTimeValue(), soon = due && dueInfo({ due })?.cls;
+  const clock = time || state.timePick
+    ? `<span class="due-time"><input type="time" id="due-time" class="text-input" value="${time || ''}" aria-label="Due time"><button type="button" class="icon-btn field-x" data-act="time-clear" title="Remove the time" aria-label="Remove the due time">${ICON.x}</button></span>`
+    : `<button type="button" class="icon-btn clock-btn" data-act="time-toggle" title="Add a time" aria-label="Add a due time">${ICON.clock}</button>`;
   return `<div class="due-row">
       <button type="button" id="due-toggle" class="text-input due-btn${due ? '' : ' none'}" data-act="due-toggle" aria-expanded="${!!state.duePick && !state.duePick.plan}">${ICON.calendar}${due ? esc(fmtFullDay(due)) : 'Pick a due date'}</button>
-      ${soon ? dueHTML({ due }) : ''}
       ${due ? `<button type="button" class="icon-btn field-x" data-act="due-set" data-v="" title="Remove" aria-label="Remove the due date">${ICON.x}</button>` : ''}
+      ${clock}
+      ${soon ? dueHTML({ due }) : ''}
     </div>`; // its calendar opens under both fields, in #date-cal
 }
 
@@ -3103,8 +3265,8 @@ function setDue(k) {
   const L = state.layer, t = L.type === 'detail' && state.tasks.get(L.id);
   if (L.type === 'schedules') { loadSchedule(state.schedLoad, k); return; }
   if (state.duePick?.plan) { setPlanDay(k); return; }
-  if (L.type === 'add') state.draft.due = k;
-  else if (t) { t.due = k; saveTask(t); render(); }
+  if (L.type === 'add') { state.draft.due = k; if (!k) state.draft.dueTime = null; }
+  else if (t) { t.due = k; if (!k) t.dueTime = null; saveTask(t); render(); }
   state.duePick = null;
   renderDue('#due-toggle');
 }
@@ -3116,7 +3278,7 @@ function moveDueFocus(k) {
 
 // Step names wrap onto more lines instead of getting cut off.
 function autosize(el) { el.style.height = 'auto'; el.style.height = (el.scrollHeight + 2) + 'px'; }
-function autosizeAll(root) { root.querySelectorAll('textarea.step-title, textarea.note-text, textarea.note-input').forEach(autosize); }
+function autosizeAll(root) { root.querySelectorAll('textarea.step-title, textarea.note-text, textarea.note-input, textarea.notes-box').forEach(autosize); }
 window.addEventListener('resize', () => { autosizeAll($('#layer')); autosizeAll($('#focus')); });
 
 /* ----- look and feel ----- */
@@ -3617,7 +3779,43 @@ function detailSummary(t) {
 }
 const missingMinutes = t => t.steps.some(s => !s.done && !s.est);
 
+// A plain task's details: a due date and time, a description, and subtasks if you like.
+function plainDetailHTML(t, enter) {
+  const rows = t.steps.map(s => `<li class="step sub-edit${s.done ? ' done' : ''}">
+      <button class="check sm${s.done ? ' on' : ''}" data-act="toggle-step" data-id="${t.id}" data-step="${s.id}" aria-pressed="${s.done}" aria-label="${s.done ? 'Mark as not done' : 'Mark as done'}: ${esc(s.title)}"><span>${ICON.check}</span></button>
+      <textarea class="step-title" rows="1" id="st-${s.id}" data-field="title" data-step="${s.id}" aria-label="Subtask name">${esc(s.title)}</textarea>
+      <button class="icon-btn" data-act="delete-step" data-id="${t.id}" data-step="${s.id}" title="Delete subtask" aria-label="Delete subtask: ${esc(s.title)}">${ICON.trash}</button>
+    </li>`).join('');
+  return `${sheetOpen(enter, 'Task')}
+    <div class="sheet-head">
+      <label class="title-wrap" title="Rename task"><input id="detail-title" class="title-edit" value="${esc(t.title)}" aria-label="Task name"><span class="pencil">${ICON.edit}</span></label>
+      <button class="icon-btn" data-act="close-layer" aria-label="Close">${ICON.x}</button>
+    </div>
+    <label class="label" for="due-toggle">Due date <span class="muted">(optional)</span></label>
+    <div id="due-field">${dueFieldHTML()}</div>
+    <div id="date-cal">${dateCalHTML()}</div>
+    ${descHTML(t)}
+    <h3 class="label">Subtasks <span class="muted">(optional)</span></h3>
+    ${t.steps.length ? `<ol class="steps">${rows}</ol>` : ''}
+    <form class="step-add" id="detail-add">
+      <input id="detail-step" class="text-input" placeholder="Add a subtask" autocomplete="off" aria-label="New subtask">
+      <button type="submit" class="btn small">${ICON.plus}Add</button>
+    </form>
+    <div class="study-offer">
+      <div><b>A big one?</b><span>Make it a Study task to break it into small timed steps, plan it on your day and time it.</span></div>
+      <button class="btn" data-act="make-study" data-id="${t.id}">${ICON.book}Make it a Study task</button>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn danger" data-act="delete-task" data-id="${t.id}">${ICON.trash}Delete task</button>
+      <button class="btn primary" data-act="close-layer">Done</button>
+    </div>
+  </section>`;
+}
+const descHTML = t => `<label class="label" for="detail-notes">Description <span class="muted">(optional)</span></label>
+    <textarea id="detail-notes" class="text-input notes-box" rows="2" data-id="${t.id}" placeholder="Add details">${esc(t.notes)}</textarea>`;
+
 function detailHTML(t, enter) {
+  if (!t.study) return plainDetailHTML(t, enter);
   const live = state.meta.session?.active;
   const rows = t.steps.map(s => {
     const isLive = live && live.stepId === s.id;
@@ -3652,6 +3850,7 @@ function detailHTML(t, enter) {
       <div id="plan-field">${planFieldHTML()}</div></div>
     </div>
     <div id="date-cal">${dateCalHTML()}</div>
+    ${descHTML(t)}
     <h3 class="label">Steps</h3>
     <p class="help">${t.steps.length ? 'Change any name or minutes right here. Tick a step when it’s finished.' : 'No steps yet. Add the first one below.'}</p>
     ${t.steps.length >= 2 ? `<label class="list-switch"><input type="checkbox" id="list-mode" data-id="${t.id}"${isList(t) ? ' checked' : ''}><span><b>One timer for the whole list</b><small>Tick steps off as you go, with no stop after each one. Best for quick steps.</small></span></label>` : ''}
@@ -3663,7 +3862,8 @@ function detailHTML(t, enter) {
     </form>
     <p class="tip" id="detail-tip"${missingMinutes(t) && !isList(t) ? '' : ' hidden'}>Tip: give every step a number of minutes. Paced uses them to tell when you’re slowing down.</p>
     <div class="sheet-foot">
-      <button class="btn danger" data-act="delete-task" data-id="${t.id}">${ICON.trash}Delete task</button>
+      <div class="row-actions"><button class="btn danger" data-act="delete-task" data-id="${t.id}">${ICON.trash}Delete task</button>
+      ${live?.taskId === t.id ? '' : `<button class="link small" data-act="make-plain" data-id="${t.id}" title="Take it out of Study and put it back on My tasks">Not a Study task</button>`}</div>
       ${primary}
     </div>
   </section>`;
@@ -3718,7 +3918,7 @@ function focusBody() {
   const m = state.meta, s = m.session;
   if (m.brk) return fbar('', false) + breakHTML();
   if (!s) return fbar('', false) + pickHTML(null, true);
-  const title = s.active?.batch ? 'Quick tasks' : state.tasks.get(focusTaskId())?.title;
+  const title = state.tasks.get(focusTaskId())?.title;
   if (state.ask?.type === 'estimate') return fbar(title, true) + estimateHTML();
   const pick = state.ask?.type === 'method' ? methodPickHTML(s) : '';
   if (s.active) return fbar(title, true) + pick + runningHTML();
@@ -4006,9 +4206,7 @@ function runningHTML() {
   const pct = target ? Math.min(100, el / target * 100) : 0;
   const over = target != null && el > target, late = over && el > target + calmSec(target);
   const canSkip = !a.list && !!nextStep(t, s, st.id);
-  const bt = listTasks(a);
-  const where = a.batch ? `Quick tasks · ${bt.filter(x => !stepsLeft(x).length).length} of ${bt.length} done`
-    : a.list ? `Checklist · ${t.steps.filter(x => x.done).length} of ${t.steps.length} done` : `Step ${idx} of ${t.steps.length}`;
+  const where = a.list ? `Checklist · ${t.steps.filter(x => x.done).length} of ${t.steps.length} done` : `Step ${idx} of ${t.steps.length}`;
   const hero = `<div class="eyebrow">${where}${paused ? (a.idlePaused ? ' · Paused while you’re idle' : ' · Paused') : ''}</div>
     <h2 class="step-name">${esc(st.title)}</h2>
     <div class="timer${paused ? ' paused' : ''}${over ? ' over' : ''}${late ? ' late' : ''}" data-tick="timer" role="timer" aria-label="Time left on this step">${clockHTML(target == null ? el : target - el)}</div>
@@ -4038,7 +4236,6 @@ function runningHTML() {
 
 // A checklist's steps, each ticked off with one press, in any order.
 function listPanelHTML(t, a) {
-  if (a.batch) return batchPanelHTML(a);
   if (state.fEdit) return stepsPanelHTML(t, state.meta.session);
   const rows = t.steps.map(st => {
     const now = !st.done && st.id === a.stepId, label = st.done ? 'Mark as not done' : 'Tick off';
@@ -4049,24 +4246,6 @@ function listPanelHTML(t, a) {
   }).join('');
   return `<section class="panel steps-panel">
     <div class="panel-head"><h3>${esc(t.title)}</h3><button class="link small" data-act="fedit-toggle">${ICON.edit}Edit steps</button></div>
-    <ol class="fsteps">${rows}</ol>
-  </section>`;
-}
-
-// A batch of quick tasks: one row per step, named by its task, each ticked off with one press. Not now leaves one out.
-function batchPanelHTML(a) {
-  const tasks = listTasks(a), more = tasks.filter(t => stepsLeft(t).length).length > 1;
-  const rows = tasks.flatMap(t => t.steps.filter(st => !st.done || st.doneAt >= a.startedAt).map(st => {
-    const now = !st.done && st.id === a.stepId, label = st.done ? 'Mark as not done' : 'Tick off';
-    const name = t.steps.length > 1 ? `${t.title} · ${st.title}` : t.title;
-    const sub = st.done ? (st.actual ? `Took ${fmtDur(st.actual)}` : 'Done') : now ? '<span class="now-tag">Up now</span>' : st.est ? fmtMin(st.est) : '';
-    return `<li class="fstep check-row batch-row${st.done ? ' done' : ''}${now ? ' now' : ''}">
-      <button class="check sm${st.done ? ' on' : ''}" data-act="toggle-step" data-id="${t.id}" data-step="${st.id}" aria-pressed="${st.done}" aria-label="${label}: ${esc(name)}"><span>${ICON.check}</span></button>
-      <div class="fstep-main"><b>${esc(name)}</b>${sub ? `<span class="muted">${sub}</span>` : ''}</div>
-      ${!st.done && more ? `<button class="link small" data-act="batch-drop" data-id="${t.id}" aria-label="Not now: ${esc(t.title)}">Not now</button>` : ''}</li>`;
-  })).join('');
-  return `<section class="panel steps-panel">
-    <div class="panel-head"><h3>Quick tasks</h3></div>
     <ol class="fsteps">${rows}</ol>
   </section>`;
 }
@@ -4092,7 +4271,7 @@ function betweenHTML() {
   const as = assess(m);
   const bp = breakPlan(as, s);
   let html = '';
-  if (last) html += `<div class="result"><span class="check on" aria-hidden="true"><span>${ICON.check}</span></span><div><b>${last.batch ? `You finished ${last.batch === 1 ? 'your quick task' : `your ${last.batch} quick tasks`}` : `You finished “${esc(last.title)}”`}</b><span class="muted">Took ${fmtDur(last.actual)}${last.est ? ` (planned ${fmtMin(last.est)})` : ''}</span></div></div>`;
+  if (last) html += `<div class="result"><span class="check on" aria-hidden="true"><span>${ICON.check}</span></span><div><b>You finished “${esc(last.title)}”</b><span class="muted">Took ${fmtDur(last.actual)}${last.est ? ` (planned ${fmtMin(last.est)})` : ''}</span></div></div>`;
   if (state.ask?.type === 'feel') html += `<section class="ask-card">
       <h2>How did that step go?</h2>
       <p>This helps Paced judge your speed until it has timed a couple of steps.</p>
@@ -4134,10 +4313,9 @@ function betweenHTML() {
 
 function pickHTML(t, noSession) {
   const planned = [...new Set(layoutDay().blocks.map(b => b.task))];
-  const others = [...planned, ...activeTasks().filter(x => !planned.includes(x))].filter(x => x.steps.some(s => !s.done));
-  const last = state.meta.session?.log.at(-1), batch = last?.batch && last.taskId === t?.id ? last.batch : 0;
+  const others = [...planned, ...studyTasks().filter(x => !planned.includes(x))].filter(x => x.steps.some(s => !s.done));
   const head = t && t.archived
-    ? `${batch ? '' : `<h2 class="step-name">You finished “${esc(t.title)}”!</h2>`}<p class="muted" style="margin:0">${batch ? 'They’ve' : 'It’s'} been moved to Completed tasks.</p>`
+    ? `<h2 class="step-name">You finished “${esc(t.title)}”!</h2><p class="muted" style="margin:0">It’s been moved to Completed tasks.</p>`
     : '';
   const body = others.length
     ? `<h3 class="pick-q">What do you want to work on next?</h3><ul class="picklist">${others.map(x => {
@@ -4455,6 +4633,7 @@ function watchCheckIn() {
 // A new task you were writing is kept when the sheet closes, until you save it or press Cancel.
 const draftHas = d => !!d && !!(d.title.trim() || d.steps.length || d.due || d.plan || d.min);
 function openAdd(from) {
+  state.timePick = false;
   if (from || !draftHas(state.draft)) state.draft = { title: from?.title || '', due: from?.due || null, plan: null, min: from?.min || null, steps: [], split: false };
   state.duePick = null;
   state.layer = { type: 'add' };
@@ -4462,7 +4641,7 @@ function openAdd(from) {
   $('#new-title').focus();
 }
 function openDetail(id, focusAdd) {
-  state.duePick = null;
+  state.duePick = null; state.timePick = false;
   state.layer = { type: 'detail', id };
   renderLayer(true);
   if (focusAdd) $('#detail-step').focus();
@@ -4477,7 +4656,7 @@ function addTypedStep() {
   }
   const t = L?.type === 'detail' && state.tasks.get(L.id), name = $('#detail-step'), title = name?.value.trim();
   if (!t || !title) return;
-  t.steps.push({ id: newId('s'), title, est: parseMin($('#detail-min').value), done: false, actual: null, doneAt: null });
+  t.steps.push({ id: newId('s'), title, est: parseMin($('#detail-min')?.value), done: false, actual: null, doneAt: null });
   name.value = '';
   saveTask(t);
 }
@@ -4539,7 +4718,7 @@ function screenWords() {
     const ask = { timeup: 'time’s up', forgot: 'how long did you work', away: 'back from away', feel: 'how did it go', estimate: 'how long will it take', split: 'split a step', method: 'way of working', breakcheck: 'break check' }[state.ask?.type];
     return `Timer: ${ask || (a.list ? 'checklist running' : 'step running')}`;
   }
-  return state.view === 'history' ? `History (${perfNow().span})` : state.view === 'archive' ? 'Completed tasks' : 'My tasks';
+  return state.view === 'history' ? `History (${perfNow().span})` : state.view === 'archive' ? 'Completed tasks' : state.view === 'study' ? 'Study Mode' : 'My tasks';
 }
 function browserWords(ua = navigator.userAgent) {
   const [name, pat] = [['Edge', /Edg\/(\d+)/], ['Firefox', /Firefox\/(\d+)/], ['Chrome', /Chrome\/(\d+)/], ['Safari', /Version\/(\d+).*Safari/]].find(([, re]) => re.test(ua)) || ['Browser', /$^/];
@@ -4662,9 +4841,8 @@ function noteToTask(id) {
   if (!first) return;
   // A long first line keeps its start as the name and all of it as a step, so nothing is cut off.
   const long = first.length > 200, title = long ? first.slice(0, 200).replace(/\s+\S*$/, '') + '…' : first;
-  const lines = long ? [first, ...rest] : rest.length ? rest : [first]; // with no other lines it's one step, like Quick add
-  const t = { id: newId('t'), title, due: null, createdAt: Date.now(), archived: false, completedAt: null,
-    steps: lines.map(line => ({ id: newId('s'), title: line, est: null, done: false, actual: null, doneAt: null })) };
+  const t = { id: newId('t'), title, due: null, notes: long ? first : '', study: false, createdAt: Date.now(), archived: false, completedAt: null,
+    steps: rest.map(line => ({ id: newId('s'), title: line, est: null, done: false, actual: null, doneAt: null })) };
   saveTask(t);
   state.notes.delete(id); Store.write(id, null);
   renderLayer(); render();
@@ -4701,7 +4879,7 @@ function saveNew() {
   // With no steps, the task is one step of its own, so Start works straight away.
   const steps = state.draft.steps.filter(s => s.title.trim()).map(s => ({ title: s.title.trim(), est: s.est || null, ...(s.real && s.est ? { real: true } : {}) }));
   const t = {
-    id: newId('t'), title, due: isKey(state.draft.due) ? state.draft.due : null, createdAt: Date.now(), archived: false, completedAt: null,
+    id: newId('t'), title, due: isKey(state.draft.due) ? state.draft.due : null, dueTime: isKey(state.draft.due) ? state.draft.dueTime || null : null, study: true, createdAt: Date.now(), archived: false, completedAt: null,
     steps: (steps.length ? steps : [{ title, est: state.draft.min || null }]).map(s => ({ id: newId('s'), ...s, done: false, actual: null, doneAt: null }))
   };
   const tpl = state.draft.template && templates().find(x => x.id === state.draft.template);
@@ -4729,7 +4907,7 @@ function archiveToast(t, before, learned) {
   toast(`Nice! “${t.title}” is done and moved to Completed tasks.${learned ? ' Template updated.' : ''}`, 'Undo', () => { saveTask(before); render(); if (state.layer) renderLayer(); });
 }
 function maybeArchive(t, before) {
-  if (t.archived || !t.steps.length || !t.steps.every(s => s.done)) return false;
+  if (!t.study || t.archived || !t.steps.length || !t.steps.every(s => s.done)) return false;
   t.archived = true; t.completedAt = Date.now();
   archiveToast(t, before, learnTemplate(t));
   return true;
@@ -4754,9 +4932,8 @@ function toggleStep(id, sid) {
   st.done = !st.done;
   st.doneAt = st.done ? Date.now() : null;
   if (!st.done) st.actual = null;
-  if (ticked && !st.done && t.archived) { t.archived = false; t.completedAt = null; } // unticked in a batch: back on your list
   clearActiveIf(a => a.stepId === sid);
-  if (st.done) logEvent('ticked', { task: t.title, title: st.title, stepId: sid });
+  if (st.done && t.study) logEvent('ticked', { task: t.title, title: st.title, stepId: sid });
   else if (state.meta.run) state.meta.run.events = state.meta.run.events.filter(e => e.stepId !== sid);
   saveMeta();
   if (maybeArchive(t, before)) state.layer = null;
@@ -4776,13 +4953,13 @@ function deleteStep(id, sid) {
   if (finished) state.layer = null;
   saveTask(t);
   renderLayer(); render();
-  if (!finished) toast('Step deleted', 'Undo', () => { saveTask(before); renderLayer(); render(); });
+  if (!finished) toast(t.study ? 'Step deleted' : 'Subtask deleted', 'Undo', () => { saveTask(before); renderLayer(); render(); });
 }
 
 function deleteTask(id) {
   const t = state.tasks.get(id); if (!t) return;
   const before = clone(t);
-  if (!leaveBatch(id)) clearActiveIf(a => a.taskId === id); // a batch carries on without it
+  clearActiveIf(a => a.taskId === id);
   removeTask(id);
   state.layer = null; renderLayer(); render();
   toast('Task deleted', 'Undo', () => { saveTask(before); render(); });
@@ -4792,13 +4969,9 @@ function completeTask(id) {
   const t = state.tasks.get(id); if (!t) return;
   const before = clone(t);
   const a = state.meta.session?.active;
-  if (a?.batch?.includes(id)) { // its steps share the time since the last tick
-    const left = stepsLeft(t), el = elapsedSec(a), share = Math.max(0, el - (a.mark || 0)) / Math.max(1, left.length);
-    left.forEach(st => { a.mark = el - share; listTick(st.id); });
-  }
-  else if (a?.taskId === id) finishStep(); // the running step keeps its time
+  if (a?.taskId === id) finishStep(); // the running step keeps its time
   if (t.archived) return;
-  t.steps.forEach(s => { if (!s.done) { s.done = true; s.doneAt = Date.now(); logEvent('ticked', { task: t.title, title: s.title, stepId: s.id }); } });
+  t.steps.forEach(s => { if (!s.done) { s.done = true; s.doneAt = Date.now(); if (t.study) logEvent('ticked', { task: t.title, title: s.title, stepId: s.id }); } });
   saveMeta();
   t.archived = true; t.completedAt = Date.now();
   archiveToast(t, before);
@@ -4884,9 +5057,8 @@ function gapPlan(s) {
   return { type: 'step', t, next };
 }
 
-// From the list or Next up (batch), a quick task brings your other quick tasks along on one timer.
-function startFocus(taskId, stepId, batch) {
-  const t = state.tasks.get(taskId); if (!t) return;
+function startFocus(taskId, stepId) {
+  const t = state.tasks.get(taskId); if (!t?.study) return;
   addTypedStep();
   expireIdleSession(true);
   const m = state.meta, s = m.session;
@@ -4899,11 +5071,7 @@ function startFocus(taskId, stepId, batch) {
   if (!next) { openDetail(taskId, true); toast(t.steps.length ? 'All steps are done. Add another step, or mark the task as done.' : 'Add a step first.'); return; }
   state.layer = null; renderLayer();
   state.focusOpen = true;
-  // Other quick tasks join in list order while the whole batch stays within 30 minutes.
-  let room = quickTask(t) ? BATCH_MAX_MIN - quickLeft(t) : 0;
-  const others = batch && !m.brk && quickTask(t) && next.id === stepsLeft(t)[0].id
-    ? activeTasks().filter(x => x.id !== taskId && quickTask(x) && !inList(s?.active, x.id) && quickLeft(x) <= room && (room -= quickLeft(x), true)) : [];
-  const go = () => others.length ? startBatch([t, ...others], next) : startStep(taskId, next.id);
+  const go = () => startStep(taskId, next.id);
   if (m.brk) {
     // Your break stays on, but what you picked is what starts when you're ready.
     const other = m.brk.taskId !== taskId;
@@ -4963,74 +5131,33 @@ function startStep(taskId, stepId) {
 }
 
 // One timer for the steps left. Time already spent on them carries in, and "mark" is where the last tick was.
-// A batch is several quick tasks on that one timer, with st (from the first of them) up first.
-function startList(t, st, batch) {
-  const s = state.meta.session, left = (batch || [t]).flatMap(stepsLeft), f = timeFactor();
+function startList(t, st) {
+  const s = state.meta.session, left = stepsLeft(t), f = timeFactor();
   const carry = left.reduce((x, y) => x + (y.spent || 0), 0), min = left.reduce((x, y) => x + (y.est ? y.est * realF(y, f) : LIST_STEP_MIN * f), 0);
   state.ask = null;
   closeGap(s);
-  s.active = { taskId: t.id, stepId: st.id, list: true, ...(batch ? { batch: batch.map(x => x.id) } : {}), mark: carry, startedAt: Date.now(), pausedMs: 0, pausedAt: null, carry, f, target: carry + min * 60, alerts: 0, estLow: true };
+  s.active = { taskId: t.id, stepId: st.id, list: true, mark: carry, startedAt: Date.now(), pausedMs: 0, pausedAt: null, carry, f, target: carry + min * 60, alerts: 0, estLow: true };
   s.lastAt = Date.now();
   saveMeta(); render();
 }
-// Starting a quick task from the list brings your other quick tasks along on one timer. With none, it runs alone.
-function startBatch(tasks, st) {
-  const s = state.meta.session, a = s.active, t = tasks[0];
-  if (a) {
-    const was = findStep(a.taskId, a.stepId);
-    setAside(s, 'switch');
-    if (was) toast(`“${was.title}” is saved for later.`);
-  }
-  s.taskId = t.id;
-  s.skipped = (s.skipped || []).filter(x => x !== st.id);
-  startList(t, st, tasks);
-  toast(`${tasks.length} quick tasks on one timer. Tick each off as you go.`, 'Just this one', () => justOne(t.id));
-}
-// Undo the batch: only the task you pressed keeps running.
-function justOne(taskId) {
-  const s = state.meta.session, a = s?.active, t = state.tasks.get(taskId), st = t && stepsLeft(t)[0];
-  if (!a?.batch?.includes(taskId) || !st) return; // a toast from an earlier batch, or a task already left out
-  const el = elapsedSec(a);
-  logPause(a);
-  st.spent = Math.round((st.spent || 0) + el - (a.mark || 0)); saveTask(t); // it keeps the time since the last tick
-  s.active = null;
-  startStep(t.id, st.id);
-}
-// Take a task out of the running batch, and its minutes off the timer. The time since the last tick stays with
-// the tasks still to do. False when nothing else is left in the batch, so the caller decides.
-function leaveBatch(taskId) {
-  const a = state.meta.session?.active;
-  if (!a?.batch?.includes(taskId)) return false;
-  const t = state.tasks.get(taskId), f = a.f || 1, rest = { ...a, batch: a.batch.filter(id => id !== taskId) };
-  const left = listStepsLeft(rest);
-  if (!left.length) return false;
-  a.batch = rest.batch;
-  if (t) a.target = Math.max(elapsedSec(a) + 60, a.target - stepsLeft(t).reduce((x, y) => x + (y.est ? y.est * realF(y, f) : LIST_STEP_MIN * f), 0) * 60);
-  if (a.taskId === taskId) { a.stepId = left[0].id; a.taskId = listOwner(a, left[0].id).id; }
-  return true;
-}
-// Not now: the last one left stays, and Stop ends it.
-function batchDrop(taskId) { if (leaveBatch(taskId)) { saveMeta(); render(); } }
 // When the checklist's current step goes (deleted, or finished elsewhere), it moves on to the next one left.
 function listMoveOn(a, sid) {
   if (!a?.list || a.stepId !== sid) return false;
   const left = listStepsLeft(a).filter(x => x.id !== sid);
   if (!left.length) return false;
-  a.stepId = left[0].id; a.taskId = listOwner(a, left[0].id).id;
+  a.stepId = left[0].id;
   return true;
 }
 // Ticking a step off a running checklist: it takes the time since the last tick, and the timer carries on.
 function listTick(sid) {
-  const a = state.meta.session?.active, t = a && (a.batch ? listOwner(a, sid) : state.tasks.get(a.taskId)), st = t?.steps.find(x => x.id === sid);
+  const a = state.meta.session?.active, t = a && state.tasks.get(a.taskId), st = t?.steps.find(x => x.id === sid);
   if (!a?.list || !st || st.done) return;
   const before = clone(t), el = elapsedSec(a), took = Math.max(1, Math.round(el - (a.mark || 0)));
   a.mark = el;
   st.done = true; st.actual = took + (st.spent || 0); st.doneAt = Date.now(); st.rough = true; delete st.spent; // a tick is only roughly when it was done
   logEvent('done', { at: Date.now() - took * 1000, end: Date.now(), task: t.title, title: st.title, stepId: st.id, est: st.est, took, noSpeed: true });
-  // In a batch, each task moves to Completed as soon as it's ticked off, and the timer carries on with the rest.
-  if (a.batch && !stepsLeft(t).length && listStepsLeft(a).length) maybeArchive(t, before);
   const left = listStepsLeft(a), next = left.find(x => x.id === a.stepId) || stepsLeft(t)[0] || left[0];
-  if (next) { a.stepId = next.id; a.taskId = listOwner(a, next.id).id; saveTask(t); saveMeta(); render(); return; }
+  if (next) { a.stepId = next.id; saveTask(t); saveMeta(); render(); return; }
   endList(t, before);
 }
 // "All done" ticks off the rest, sharing out the time since the last tick.
@@ -5043,7 +5170,7 @@ function listAll() {
 }
 function endList(t, before) {
   const s = state.meta.session, a = s.active, sec = Math.max(1, Math.round(elapsedSec(a)));
-  s.log.push({ taskId: t.id, stepId: a.stepId, title: a.batch ? 'Quick tasks' : t.title, ...(a.batch ? { batch: listTasks(a).filter(x => !stepsLeft(x).length).length || 1 } : {}), est: null, actual: sec, worked: Math.max(0, sec - (a.carry || 0)), pace: null, excluded: true, feel: null });
+  s.log.push({ taskId: t.id, stepId: a.stepId, title: t.title, est: null, actual: sec, worked: Math.max(0, sec - (a.carry || 0)), pace: null, excluded: true, feel: null });
   logPause(a);
   s.active = null; s.taskId = t.id; s.lastAt = Date.now();
   openGap(s);
@@ -5238,14 +5365,13 @@ function progressAsk(a) {
   return st && st.est && target >= PROGRESS_MIN * 60 && el - (a.carry || 0) >= 600 ? { stepId: st.id, el, target } : null;
 }
 function takeBreak(min) {
-  const m = state.meta, s = m.session, progress = progressAsk(s?.active), batch = s?.active?.batch, cur = s?.active?.taskId;
+  const m = state.meta, s = m.session, progress = progressAsk(s?.active), cur = s?.active?.taskId;
   if (s && s.method === 'pomodoro') { const p = m.pomo && m.pomo.date === dateKey() ? m.pomo : { date: dateKey(), n: 0 }; m.pomo = { date: p.date, n: p.n + 1 }; }
   if (s) recordSession(s);
   if (s) { closeGap(s); stashActive(s, 'break'); }
   min = usePlannedBreak(min);
   m.brk = { startedAt: Date.now(), until: Date.now() + min * 60e3, min, taskId: s ? cur || s.taskId : null, alerts: 0 }; // what was running, if anything
   if (progress) { m.brk.stepId = progress.stepId; m.brk.progress = progress; }
-  if (batch) m.brk.batch = batch; // the quick tasks carry on together after the break
   m.session = null; state.ask = null; state.focusOpen = true;
   saveMeta(); render();
 }
@@ -5261,9 +5387,7 @@ function endBreak() {
   beginSession(task ? task.id : null, 0);
   state.focusOpen = true;
   const next = task ? stepsLeft(task).find(x => x.id === b.stepId) || nextStep(task, m.session) : null;
-  const batch = next && b.batch?.includes(task.id) ? [task, ...b.batch.map(id => state.tasks.get(id)).filter(x => x && x !== task && !x.archived && stepsLeft(x).length)] : null;
-  if (batch?.length > 1) { m.session.taskId = task.id; startList(task, next, batch); }
-  else if (next) startStep(task.id, next.id);
+  if (next) startStep(task.id, next.id);
   else { openGap(m.session); saveMeta(); render(); }
 }
 
@@ -5455,9 +5579,20 @@ function liftSize(y) { return { type: 'size', h: railH, from: y, preview: null }
 function liftEdge(i, side) { return { type: 'hours', list: clone(dayPlan().windows), i, side, preview: null }; }
 function liftSelect(x) { const at = railTime(x); return { type: 'select', from: at, to: at, preview: null }; }
 
+// A plain task dragged onto the Study sidebar becomes a Study task.
+const overSide = (x, y) => { const el = $('#side'); if (!el || el.hidden) return false; const r = el.getBoundingClientRect(); return x >= r.left - 12 && x <= r.right + 12 && y >= r.top - 12 && y <= r.bottom + 12; };
+function liftPlain(p, x, y) {
+  const t = state.tasks.get(p.src.dataset.id); if (!t) return;
+  drag = { type: 'study', id: t.id, title: t.title, x, y };
+  try { document.body.setPointerCapture(p.id); } catch (e) {}
+  document.body.classList.add('dragging');
+  if (p.touch) { try { navigator.vibrate && navigator.vibrate(10); } catch (e) {} }
+  dragTo(x, y);
+}
 function lift(p, x, y) {
   press = null;
   clearTimeout(p.timer);
+  if (p.src.dataset.drag === 'plain') { liftPlain(p, x, y); return; }
   daySel = null;
   const d = p.src.dataset;
   if (!dayOpen && d.drag) { dayOpen = true; renderDay('quiet'); } // stays open after, until you fold it
@@ -5491,6 +5626,12 @@ function edgeScroll() {
 
 function dragTo(x, y) {
   drag.x = x; drag.y = y;
+  if (drag.type === 'study') {
+    const over = overSide(x, y);
+    $('#side')?.classList.toggle('drop', over);
+    ghostShow(over ? `Make “${drag.title}” a Study task` : drag.title, x, y);
+    return;
+  }
   if (!$('#rail')) return;
   if (drag.type === 'select') {
     drag.to = clamp(railTime(x), drag.frozen.start, drag.frozen.end);
@@ -5542,6 +5683,7 @@ function endDrag(cancel) {
   document.body.classList.remove('dragging');
   skipClick = true;
   setTimeout(() => { skipClick = false; }, 60);
+  if (d.type === 'study') { $('#side')?.classList.remove('drop'); if (!cancel && overSide(d.x, d.y)) setStudy(d.id, true); return; }
   if (d.type === 'size') { if (cancel) railH = d.h; else saveRailH(); }
   if (box && !cancel) {
     const s = snapTo(box.s, HOURS_SNAP), e = snapTo(box.e, HOURS_SNAP), tasks = idsIn(lay, box.s, box.e, 'task');
@@ -5560,8 +5702,17 @@ function endDrag(cancel) {
 document.addEventListener('pointerdown', e => {
   const el = e.target, day = $('#day');
   if (daySel && (!el.closest('#day') || (daySel.kind === 'opts' && !el.closest('.day-menu, [data-act="day-opts"]')))) { daySel = null; renderDay('quiet'); }
-  if (e.button || drag || state.layer || state.focusOpen || day.hidden) return;
+  if (e.button || drag || state.layer || state.focusOpen) return;
   const touch = e.pointerType === 'touch';
+  if (state.view === 'home') {
+    // On My tasks the only thing to drag is a task, onto Study. A finger holds first, so it can still scroll.
+    const row = el.closest('[data-drag="plain"]');
+    if (!row || el.closest('.check, .task-acts, .subs, .task-ask')) return;
+    press = { id: e.pointerId, x: e.clientX, y: e.clientY, src: row, touch, now: false };
+    if (touch) press.timer = setTimeout(() => { if (press) lift(press, press.x, press.y); }, LONG_PRESS_MS);
+    return;
+  }
+  if (day.hidden) return;
   if (el.closest('.check, .start, .task-toggle, .day-menu')) return;
   // Shift-dragging selects, even when it starts on a block.
   const onBlock = el.closest('.tblock'), select = onBlock && e.shiftKey;
@@ -5636,6 +5787,12 @@ document.addEventListener('click', e => {
     case 'draft-remove': state.draft.steps.splice(+b.dataset.i, 1); renderDraftSteps(); break;
     case 'show-archive': state.view = 'archive'; render(); window.scrollTo(0, 0); break;
     case 'show-home': state.view = 'home'; render(); window.scrollTo(0, 0); break;
+    case 'show-study': state.view = 'study'; render(); window.scrollTo(0, 0); break;
+    case 'side-open': state.view = 'study'; render(); window.scrollTo(0, 0); openDetail(id); break;
+    case 'make-study': setStudy(id, true); break;
+    case 'make-plain': setStudy(id, false); break;
+    case 'time-toggle': state.timePick = true; renderDue('#due-time'); break;
+    case 'time-clear': setDueTime(null); renderDue('#due-toggle'); break;
     case 'show-history': state.view = 'history'; state.perf = null; render(); window.scrollTo(0, 0); break;
     case 'perf-span': case 'perf-prev': case 'perf-next': {
       const p = perfNow(), n = p.span === 'week' ? 7 : 1;
@@ -5649,9 +5806,8 @@ document.addEventListener('click', e => {
     case 'open-task': openDetail(id); break;
     case 'add-steps': openDetail(id, true); break;
     case 'complete-task': completeTask(id); break;
-    case 'focus-task': startFocus(id, undefined, true); break;
-    case 'next-start': startFocus(id, step, true); break;
-    case 'batch-drop': batchDrop(id); break;
+    case 'focus-task': startFocus(id); break;
+    case 'next-start': startFocus(id, step); break;
     case 'toggle-steps': if (openSteps.has(id)) openSteps.delete(id); else openSteps.add(id); render(); break;
     case 'toggle-step': toggleStep(id, step); break;
     case 'delete-step': deleteStep(id, step); break;
@@ -5879,7 +6035,7 @@ document.addEventListener('submit', e => {
     const nameEl = $(inFocus ? '#fstep-name' : '#detail-step'), minEl = $(inFocus ? '#fstep-min' : '#detail-min');
     const title = nameEl.value.trim();
     if (!title) { nameEl.focus(); return; }
-    t.steps.push({ id: newId('s'), title, est: parseMin(minEl.value), done: false, actual: null, doneAt: null });
+    t.steps.push({ id: newId('s'), title, est: minEl ? parseMin(minEl.value) : null, done: false, actual: null, doneAt: null });
     saveTask(t);
     if (inFocus) { nameEl.blur(); renderFocus(); $('#fstep-name').focus(); }
     else { renderLayer(); render(); $('#detail-step').focus(); }
@@ -5905,6 +6061,12 @@ document.addEventListener('input', e => {
     autosize(el);
     if (n) { n.text = el.value; n.updatedAt = Date.now(); saveNote(n); }
   }
+  else if (el.id === 'detail-notes') {
+    // Saved a moment after you stop typing, so a long description isn't a save for every key.
+    const t = state.tasks.get(el.dataset.id);
+    autosize(el);
+    if (t) { t.notes = el.value; clearTimeout(notesTimer); notesTimer = setTimeout(() => { saveTask(t); render(); }, 600); }
+  }
   else if (el.id === 'auth-email') state.auth.email = el.value;
   else if (el.id === 'paste-text') state.gt.text = el.value;
   else if (el.id === 'sched-name') state.schedName = el.value;
@@ -5920,8 +6082,11 @@ document.addEventListener('input', e => {
   }
 });
 
+let notesTimer = null;
 document.addEventListener('change', e => {
   const el = e.target;
+  if (el.id === 'due-time') { setDueTime(el.value || null); renderDue(); return; }
+  if (el.id === 'detail-notes') { clearTimeout(notesTimer); const t = state.tasks.get(el.dataset.id); if (t) { t.notes = el.value; saveTask(t); render(); } return; }
   if (el.id === 'list-mode') {
     const t = state.tasks.get(el.dataset.id);
     if (t) { t.list = el.checked; saveTask(t); renderLayer(); $('#list-mode')?.focus(); }
@@ -5979,8 +6144,10 @@ document.addEventListener('change', e => {
     el.value = st.est ?? '';
   }
   saveTask(t);
-  $('#detail-sum').innerHTML = detailSummary(t);
-  $('#detail-tip').hidden = !missingMinutes(t) || isList(t);
+  if (t.study) {
+    $('#detail-sum').innerHTML = detailSummary(t);
+    $('#detail-tip').hidden = !missingMinutes(t) || isList(t);
+  }
   render();
 });
 
@@ -6005,9 +6172,11 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter') {
     if (el.id === 'new-title') { e.preventDefault(); ($('#new-min') || $('#draft-step')).focus(); return; }
     if (el.id === 'new-min') { e.preventDefault(); saveNew(); return; }
-    if ((el.id === 'draft-step' || el.id === 'detail-step' || el.id === 'fstep-name') && el.value.trim()) {
+    // A step's name goes on to its minutes. A subtask has none, so Enter adds it.
+    const minBox = $({ 'draft-step': '#draft-min', 'detail-step': '#detail-min', 'fstep-name': '#fstep-min' }[el.id] || null);
+    if (minBox && el.value.trim()) {
       e.preventDefault();
-      $({ 'draft-step': '#draft-min', 'detail-step': '#detail-min', 'fstep-name': '#fstep-min' }[el.id]).focus();
+      minBox.focus();
       return;
     }
     if (el.dataset && el.dataset.draft) { e.preventDefault(); $('#draft-step').focus(); return; }
@@ -6111,7 +6280,7 @@ function tickStep(s) {
   }
   if (dueAlert(a, (el - target) / 60, alerts)) {
     saveAlerts();
-    const name = a.batch ? 'Quick tasks' : a.list ? state.tasks.get(a.taskId)?.title : st.title;
+    const name = a.list ? state.tasks.get(a.taskId)?.title : st.title;
     Alert.send(a.alerts > 1 ? `Still on “${name}”?` : a.extended ? 'Your extra time is up' : 'Time’s up', a.alerts > 1 ? `If you’ve stopped, Paced stops the timer in ${fmtMin(stopAfterMin(target) - alerts[1])}.` : `Did you finish “${name}”?`);
   }
   if (!state.ask) {
