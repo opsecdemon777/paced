@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style></head><body><script src="firebase-config.js"></script>
-<script>window.PACED_BUILT = '2026-11-30 04:15 UTC';</script>
+<script>window.PACED_BUILT = '2026-11-30 18:54 UTC';</script>
 <meta charset="utf-8">
 <title>Paced</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -385,6 +385,52 @@ body.locked .sel-lines { display: none; }
 .drop-line { position: fixed; z-index: 40; height: 3px; border-radius: 2px; background: var(--accent); pointer-events: none; }
 .drop-line::before { content: ""; position: absolute; left: -4px; top: -3px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
 @media (max-width: 1039px) { body.dragging .side-sub, body.dragging .side-list, body.dragging .side-go { display: none; } }
+/* The pop-out list */
+.poplist { margin: 0; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font: 14px/1.35 var(--font-body); }
+.pl-main { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.pl-head { display: flex; align-items: center; gap: 6px; padding: 10px 8px 6px 10px; }
+.pl-head select { flex: 1; min-width: 0; padding: 4px 2px; border: none; border-radius: 6px; background: transparent; color: var(--ink); font: 700 17px/1.2 var(--font-display); }
+.pl-head .icon-btn { width: 34px; height: 34px; color: var(--muted); }
+.pl-head .icon-btn.on { color: var(--accent); background: var(--accent-soft); }
+.pl-add { padding: 0 10px 8px; }
+.pl-add .text-input { padding: 9px 10px; font-size: 14px; }
+.pl-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 6px 10px; }
+.pl-row { display: flex; align-items: center; gap: 2px; padding-right: 4px; border-radius: 8px; }
+.pl-row:hover { background: var(--surface); }
+.pl-row .check.sm { width: 34px; height: 34px; flex: none; }
+.pl-row .check.sm > span { width: 18px; height: 18px; }
+.pl-name { flex: 1; min-width: 0; display: grid; gap: 1px; padding: 7px 4px; border: none; background: none; color: var(--ink); text-align: left; font-size: 14px; }
+.pl-name span { overflow-wrap: anywhere; }
+.pl-name small { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.pl-row .play { width: 30px; height: 30px; }
+.pl-row .play svg { width: 12px; height: 12px; }
+.pl-live { width: 10px; height: 10px; margin: 0 10px; border-radius: 50%; background: var(--accent); animation: pulse 1.6s ease-in-out infinite; }
+.pl-group, .pl-sec { display: flex; align-items: center; gap: 6px; margin: 10px 8px 2px; font: 700 12px/1.2 var(--font-body); color: var(--accent); }
+.pl-sec { margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--line); color: var(--muted); }
+.pl-sec svg { width: 14px; height: 14px; }
+.pl-gap { height: 6px; }
+.pl-empty { margin: 0; padding: 14px 10px; color: var(--muted); }
+.pl-run { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--ink); color: var(--bg); }
+.pl-run .mini-title { font-size: 13px; }
+.pl-clock { font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; }
+.pl-run .btn { padding: 5px 10px; background: var(--bg); color: var(--ink); }
+.pl-note { height: 100%; box-sizing: border-box; display: grid; gap: 10px; align-content: center; justify-items: start; padding: 24px 20px; }
+.pl-note svg { width: 26px; height: 26px; color: var(--accent); }
+.pl-note b { font: 700 18px/1.25 var(--font-display); }
+.pl-note p { margin: 0; color: var(--muted); }
+/* The tour */
+.tour { position: fixed; inset: 0; z-index: 90; }
+.tour-svg { position: absolute; left: 0; top: 0; }
+.tour-scrim { fill: rgba(20, 24, 28, .55); }
+.tour-ring { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+.tour-line { stroke: var(--accent); stroke-width: 2; stroke-linecap: round; }
+.tour-dot { fill: var(--accent); }
+.tour-card { position: absolute; width: min(320px, calc(100vw - 24px)); box-sizing: border-box; display: grid; gap: 6px; padding: 16px 18px 14px; border-radius: var(--r); background: var(--surface); color: var(--ink); box-shadow: 0 0 0 2px var(--accent), 0 14px 40px rgba(0, 0, 0, .3); }
+.tour-count { font-size: 12px; font-weight: 700; color: var(--accent); }
+.tour-card h3 { margin: 0; font: 700 19px/1.2 var(--font-display); }
+.tour-card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.tour-acts { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.tour-acts .row-actions { gap: 6px; }
 .subs { grid-column: 2 / -1; list-style: none; margin: -8px 0 8px -8px; padding: 0; display: grid; }
 .subtask { display: flex; align-items: center; gap: 2px; font-size: 15px; }
 .subtask .check.sm { width: 34px; height: 34px; }
@@ -840,6 +886,8 @@ const ICON = {
   clock: '<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
   book: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 015.5 4H11v15H5.5A1.5 1.5 0 014 17.5zM20 5.5A1.5 1.5 0 0018.5 4H13v15h5.5a1.5 1.5 0 001.5-1.5z"/></svg>',
   bookOff: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 015.5 4H11v15H5.5A1.5 1.5 0 014 17.5zM20 5.5A1.5 1.5 0 0018.5 4H13v15h5.5a1.5 1.5 0 001.5-1.5z"/><path d="M3 3l18 18" stroke-width="2.2"/></svg>',
+  popout: '<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="11" height="15" rx="2"/><path d="M13 3.5h7.5V11M20.5 3.5L12 12"/></svg>',
+  pin: '<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3.5h6M10 3.5v5.5L6.5 13.5h11L14 9V3.5M12 13.5v7"/></svg>',
   gear: '<svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
 };
 
@@ -1723,6 +1771,7 @@ function render() {
   renderSide();
   paintSel();
   showPip();
+  renderPopList();
   paintClock();
   leaveFocus();
 }
@@ -2171,6 +2220,7 @@ function connectedHTML() {
 function topbarHTML() {
   return `<div class="brand-row"><div class="brand">${ICON.mark}<span class="brand-name">Paced</span></div>
     <div class="row-actions"><button class="btn ghost small" data-act="open-notes" title="Jot down a thought (press N)" aria-label="Notes${noteCount() ? `, ${noteCount()}` : ''}">${ICON.notes}<span class="notes-word">Notes</span>${noteCount() ? `<span class="count">${noteCount()}</span>` : ''}</button>
+    ${canPopList() ? `<button class="btn ghost small" data-act="pop-list" title="Open a small copy of your list in its own window, which you can pin on top">${ICON.popout}<span class="notes-word">Pop out</span></button>` : ''}
     <button class="btn ghost small" data-act="show-history">History</button>
     <button class="icon-btn" data-act="open-look" title="Settings" aria-label="Settings">${ICON.gear}</button></div></div>
     ${state.view === 'study' ? `<div class="mode-row"><button class="btn ghost small" data-act="show-home">${ICON.back}My tasks</button><span class="mode-name">${ICON.book}Study Mode</span></div>` : ''}`;
@@ -2305,10 +2355,11 @@ function parseQuickSteps(text) {
 }
 // On My tasks a line is a plain task, and a colon with commas gives it subtasks. Minutes mean it's to be timed,
 // so a line with minutes goes to Study, as does a template's name. In Study Mode every line is a Study task.
-const quickStudy = (p, q) => state.view === 'study' || (p ? !!p.headMin || p.steps.some(x => x.min) : !!q.min);
+const quickStudy = (p, q) => p ? !!p.headMin || p.steps.some(x => x.min) : !!q.min;
 function quickHint(text) {
   if (!text.trim()) return '';
-  const p = parseQuickSteps(text), home = state.view !== 'study';
+  if (state.view === 'study') return `Enter adds <b>${esc(text.trim().slice(0, 200))}</b>. <b>Add</b> sets it up first: steps and minutes, a due date, when to work on it, or a template.`;
+  const p = parseQuickSteps(text), home = true;
   if (p && home && !quickStudy(p)) return `Adds <b>${esc(p.title)}</b> with ${p.steps.length} subtasks${p.due ? ` · due ${esc(fmtFullDay(p.due))}` : ''}`;
   if (p) {
     const min = p.steps.reduce((x, y) => x + (y.min || 0), 0), up = p.steps.filter(y => !y.min).length;
@@ -2322,21 +2373,34 @@ function quickHint(text) {
   if (home && !q.min) return `Adds <b>${esc(q.title)}</b>${q.due ? ` · due ${esc(fmtFullDay(q.due))}` : ''}`;
   return `Adds <b>${esc(q.title)}</b>${home ? ' to Study' : ''}${q.min ? ` · ${fmtMin(q.min)}` : ' · no minutes needed, it counts up'}${q.due ? ` · due ${esc(fmtFullDay(q.due))}` : ''}`;
 }
-function quickAdd() {
-  const el = $('#quick-input'), p = parseQuickSteps(el.value), q = p ? { title: p.title, due: p.due } : parseQuick(el.value);
-  if (!q.title) { el.focus(); return; }
+// "pop" is the add box in the pop-out list, which adds to the list shown there, like My tasks.
+function quickAdd(text, pop) {
+  const el = pop ? null : $('#quick-input'), raw = (text ?? el.value).trim();
+  if (!raw) { el?.focus(); return; }
+  if (!pop && state.view === 'study') { // Study Mode: by name only. Setting one up is the Add button's job
+    const t = { id: newId('t'), title: raw.slice(0, 200), due: null, notes: '', study: true, createdAt: Date.now(), archived: false, completedAt: null,
+      steps: [{ id: newId('s'), title: raw.slice(0, 200), est: null, done: false, actual: null, doneAt: null }] };
+    saveTask(t);
+    state.quick = '';
+    render();
+    $('#quick-input')?.focus();
+    toast(`Added “${t.title}”`, 'Undo', () => { removeTask(t.id); render(); });
+    return;
+  }
+  const p = parseQuickSteps(raw), q = p ? { title: p.title, due: p.due } : parseQuick(raw);
+  if (!q.title) { el?.focus(); return; }
   const x = !p && findTemplate(q.title);
   if (x) { quickFromTemplate(x, q.due); return; }
   const step = (title, est) => ({ id: newId('s'), title, est: est || null, done: false, actual: null, doneAt: null });
   const study = quickStudy(p, q);
-  const listId = state.view === 'home' ? state.listId : null;
+  const listId = state.listId;
   const t = { id: newId('t'), title: q.title, due: q.due, notes: '', study, listId, order: topOrder(listId), createdAt: Date.now(), archived: false, completedAt: null,
     steps: p ? p.steps.map(y => step(y.title, study ? y.min : null)) : study ? [step(q.title, q.min)] : [] };
   saveTask(t);
-  state.quick = '';
+  if (!pop) state.quick = '';
   render();
-  $('#quick-input')?.focus();
-  toast(`Added “${t.title}”${study && state.view !== 'study' ? ' to Study' : ''}`, 'Undo', () => { removeTask(t.id); render(); });
+  if (!pop) $('#quick-input')?.focus();
+  toast(`Added “${t.title}”${study ? ' to Study' : ''}`, 'Undo', () => { removeTask(t.id); render(); });
 }
 // The same as the New task sheet would make from the template, without opening it.
 function taskFromTemplate(x, due, id = newId('t')) {
@@ -2354,11 +2418,10 @@ function quickFromTemplate(x, due) {
   toast(`Added “${t.title}” from your template${state.view !== 'study' ? ' to Study' : ''}`, 'Undo', () => { removeTask(t.id); state.meta.templates = templates().map(y => y.id === x.id ? { ...y, uses: Math.max(0, (y.uses || 1) - 1) } : y); saveMeta(); render(); });
 }
 const quickHTML = study => `<form class="quick-add" id="quick-add">
-    <input id="quick-input" class="text-input" autocomplete="off" enterkeyhint="done" value="${esc(state.quick || '')}" placeholder="${study ? 'Add a Study task' : 'Add a task'}" aria-label="${study ? 'Add a Study task. You can end it with minutes like 40m and a day like fri, and add steps after a colon.' : 'Add a task. You can end it with a day like fri, and add subtasks after a colon.'}" aria-describedby="quick-hint">
-    <button type="submit" class="btn primary">${ICON.plus}Add</button>
+    <input id="quick-input" class="text-input" autocomplete="off" enterkeyhint="done" value="${esc(state.quick || '')}" placeholder="${study ? 'Add a Study task' : 'Add a task'}" aria-label="${study ? 'Add a Study task. Enter adds it by name; the Add button sets it up first.' : 'Add a task. You can end it with a day like fri, and add subtasks after a colon.'}" aria-describedby="quick-hint">
+    ${study ? `<button type="button" class="btn primary" data-act="open-add" title="Set it up before adding it">${ICON.plus}Add</button>` : `<button type="submit" class="btn primary">${ICON.plus}Add</button>`}
   </form>
-  <div class="quick-foot"><p class="quick-hint" id="quick-hint" aria-live="polite">${quickHint(state.quick || '')}</p>
-    ${study && draftHas(state.draft) ? '<button type="button" class="link" data-act="open-add">Finish your draft</button>' : ''}</div>`;
+  <div class="quick-foot"><p class="quick-hint" id="quick-hint" aria-live="polite">${quickHint(state.quick || '')}</p></div>`;
 
 function homeSub(list) {
   const left = list.reduce((a, t) => a + minLeft(t), 0);
@@ -3605,6 +3668,9 @@ function lookHTML(enter) {
     <p class="help" style="margin-top:8px">Auto matches your device.</p>
     <h3 class="label">Color</h3>
     <div class="swatches">${Object.entries(COLORS).map(([id, c]) => `<button class="swatch${color === id ? ' on' : ''}" data-act="look-color" data-v="${id}" aria-pressed="${color === id}"><i style="background:${c.light[0]}">${color === id ? ICON.check : ''}</i>${c.name}</button>`).join('')}</div>
+    <h3 class="label">Tour</h3>
+    <p class="help">A quick look at what each part of Paced does.</p>
+    <button class="btn ghost" data-act="tour">Take the tour</button>
     <h3 class="label">Import</h3>
     <p class="help">Bring in tasks from Google Tasks, or paste a list.</p>
     <button class="btn ghost" data-act="open-import">Import tasks</button>
@@ -4013,7 +4079,7 @@ function renderDraftSteps() {
 
 function addHTML(enter) {
   const tpls = [...templates()].sort((a, b) => (b.uses || 0) - (a.uses || 0) || a.name.localeCompare(b.name)), from = tpls.find(x => x.id === state.draft.template);
-  return `${sheetOpen(enter, 'New task')}${sheetHead('New task')}
+  return `${sheetOpen(enter, 'New Study task')}${sheetHead('New Study task')}
     ${tpls.length ? `<h3 class="label" style="margin-top:4px">Start from a template</h3>
     <div class="chips tpl-chips">${tpls.map(x => `<button type="button" class="chip${x === from ? ' on' : ''}" data-act="tpl-pick" data-id="${x.id}" aria-pressed="${x === from}">${esc(x.name)}</button>`).join('')}</div>
     ${from ? `<p class="help">${esc(templateRunsWords(from))}</p>` : ''}` : ''}
@@ -4027,6 +4093,8 @@ function addHTML(enter) {
       <div id="plan-field">${planFieldHTML()}</div></div>
     </div>
     <div id="date-cal">${dateCalHTML()}</div>
+    <label class="label" for="new-notes">Description <span class="muted">(optional)</span></label>
+    <textarea id="new-notes" class="text-input notes-box" rows="2" placeholder="Add details">${esc(state.draft.notes || '')}</textarea>
     ${state.draft.split || state.draft.steps.length ? `<h3 class="label">Steps</h3>
     <p class="help">${from ? 'The minutes come from your template. Change any you like.' : 'Split the task into small pieces. For each one, guess how many minutes it will take.'}</p>
     <div id="draft-steps">${draftStepsHTML()}</div>
@@ -4784,6 +4852,107 @@ function showPip() {
   if (acts !== pipActs) { pipActs = acts; d.querySelector('.pip-acts').innerHTML = acts; } // only when they change, or a click can land on a replaced button
 }
 
+/* ----- the pop-out list: a small copy of your list in a window of its own, 2:3, which you can pin on top -----
+   Browsers keep a window above other apps only if it's a picture-in-picture window, and only a click in the window
+   asking for it can open one. So Pin, in the pop-up, opens that window from the pop-up, which has to stay open
+   behind it (minimized is fine). Unpin closes it and the list is back in the pop-up. */
+const LIST_POP_W = 320, LIST_POP_H = 480;
+const canPopList = () => window.top === window && !matchMedia('(pointer: coarse)').matches; // a phone opens a window as a tab, which helps nobody
+let listWin = null, listPin = null;
+function popList() {
+  if (listWin && !listWin.closed) { (listPin || listWin).focus(); return; }
+  const w = window.open('', 'paced-list', `popup,width=${LIST_POP_W},height=${LIST_POP_H}`);
+  if (!w) { toast('Your browser blocked the window. Allow pop-ups for Paced, then press Pop out again.'); return; }
+  listWin = w; listPin = null;
+  dressPopList(w, false);
+  w.addEventListener('pagehide', () => { if (listWin === w) { listWin = null; listPin = null; } });
+  renderPopList();
+}
+addEventListener('pagehide', () => { try { listWin?.close(); } catch (e) {} });
+function dressPopList(w, pinned) {
+  const d = w.document;
+  if (!pinned) { d.open(); d.write('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Paced</title></head><body></body></html>'); d.close(); } // starts clean, even in a window an earlier page left open
+  document.querySelectorAll('style, link[rel="stylesheet"]').forEach(n => d.head.appendChild(n.cloneNode(true)));
+  d.title = 'Paced';
+  d.body.className = 'poplist';
+  d.body.innerHTML = `<div class="pl-main" id="pl-main">
+      <header class="pl-head"><select id="pl-list" aria-label="Which list"></select><button class="icon-btn" id="pl-pin"></button></header>
+      <form class="pl-add" id="pl-add"><input id="pl-input" class="text-input" placeholder="Add a task" autocomplete="off" aria-label="Add a task"></form>
+      <div class="pl-body" id="pl-body"></div>
+      <div class="pl-run" id="pl-run" hidden></div>
+    </div>
+    <div class="pl-note" id="pl-note" hidden>${ICON.pin}<b>Your list is pinned on top</b><p>Keep this window open behind it. You can minimize it. Closing it closes the pinned list too.</p><button class="btn" data-pl="unpin">Unpin</button></div>`;
+  d.addEventListener('click', e => {
+    const b = e.target.closest('[data-pl]'); if (!b) return;
+    const { pl, id } = b.dataset;
+    if (pl === 'pin') pinList();
+    else if (pl === 'unpin') listPin?.close();
+    else if (pl === 'done') completeTask(id);
+    else if (pl === 'start') startFocus(id);
+    else if (pl === 'step-done') finishStep();
+    else if (pl === 'open') { if (state.view !== 'home') state.view = 'home'; render(); openDetail(id); window.focus(); }
+  });
+  d.addEventListener('submit', e => {
+    e.preventDefault();
+    const i = d.getElementById('pl-input');
+    if (i.value.trim()) { quickAdd(i.value, true); i.value = ''; }
+  });
+  d.addEventListener('change', e => { if (e.target.id === 'pl-list') goList(e.target.value || null); });
+}
+async function pinList() {
+  const host = listWin;
+  if (!host || listPin || !('documentPictureInPicture' in host)) return;
+  let p;
+  try { p = await host.documentPictureInPicture.requestWindow({ width: LIST_POP_W, height: LIST_POP_H }); }
+  catch (e) { return; }
+  listPin = p;
+  dressPopList(p, true);
+  p.addEventListener('pagehide', () => { if (listPin === p) { listPin = null; renderPopList(); } });
+  renderPopList();
+}
+function renderPopList() {
+  if (listWin?.closed) { listWin = null; listPin = null; }
+  if (!listWin) return;
+  const fill = (w, pinned) => {
+    const d = w.document, main = d.getElementById('pl-main'); if (!main) return;
+    if (document.documentElement.dataset.theme) d.documentElement.dataset.theme = document.documentElement.dataset.theme; else delete d.documentElement.dataset.theme;
+    const look = d.getElementById('look-vars'); if (look) look.textContent = $('#look-vars')?.textContent || '';
+    const pinnable = pinned || 'documentPictureInPicture' in listWin, pin = d.getElementById('pl-pin');
+    pin.hidden = !pinnable;
+    pin.classList.toggle('on', pinned);
+    pin.dataset.pl = pinned ? 'unpin' : 'pin';
+    pin.title = pinned ? 'Unpin' : 'Pin on top of other windows';
+    pin.setAttribute('aria-label', pin.title);
+    pin.innerHTML = ICON.pin;
+    const all = [{ id: '', name: 'My tasks' }, ...lists()];
+    d.getElementById('pl-list').innerHTML = all.map(l => `<option value="${l.id}"${(l.id || null) === state.listId ? ' selected' : ''}>${esc(l.name)}</option>`).join('');
+    const a = state.meta.session?.active, row = t => `<div class="pl-row">
+        <button class="check sm" data-pl="done" data-id="${t.id}" title="Mark as done" aria-label="Mark “${esc(t.title)}” as done"><span>${ICON.check}</span></button>
+        <button class="pl-name" data-pl="open" data-id="${t.id}"><span>${esc(t.title)}</span>${t.due || t.steps.length ? `<small>${[t.steps.length && !t.study ? `${t.steps.length - stepsLeft(t).length}/${t.steps.length}` : '', dueInfo(t)?.text || ''].filter(Boolean).join(' · ')}</small>` : ''}</button>
+        ${t.study ? (a?.taskId === t.id ? '<span class="pl-live" title="Running"></span>' : `<button class="play" data-pl="start" data-id="${t.id}" title="Start" aria-label="Start “${esc(t.title)}”">${ICON.play}</button>`) : ''}
+      </div>`;
+    let html = '', last = null;
+    for (const t of plainTasks()) {
+      const g = groupOf(t);
+      if (g && g !== last) html += `<h3 class="pl-group">${esc(g.name)}</h3>`;
+      if (!g && last) html += '<div class="pl-gap"></div>';
+      last = g;
+      html += row(t);
+    }
+    if (!html) html = '<p class="pl-empty">Nothing here. Add a task above.</p>';
+    const study = studyTasks();
+    if (study.length) html += `<h3 class="pl-sec">${ICON.book}Study</h3>${study.map(row).join('')}`;
+    d.getElementById('pl-body').innerHTML = html;
+    const c = liveClock(), run = d.getElementById('pl-run');
+    run.hidden = !c;
+    if (c) run.innerHTML = `<span class="mini-dot${c.paused || state.meta.brk ? ' still' : ''}"></span><span class="mini-title">${esc(c.label)}</span><span class="pl-clock" data-tick="pl">${fmtClock(c.left)}</span>${a ? '<button class="btn small" data-pl="step-done">Done</button>' : ''}`;
+  };
+  const host = listWin.document;
+  host.getElementById('pl-main').hidden = !!listPin;
+  host.getElementById('pl-note').hidden = !listPin;
+  fill(listPin || listWin, !!listPin);
+}
+
 /* ---------- idle: a step stops counting when you stop using the computer, and carries on when you're back ---------- */
 let lastInput = Date.now(), backWaiting = false;
 let checkIn = null; // the "Still working?" notification that's waiting for you
@@ -4910,10 +5079,10 @@ function watchCheckIn() {
 
 /* ---------- actions: tasks ---------- */
 // A new task you were writing is kept when the sheet closes, until you save it or press Cancel.
-const draftHas = d => !!d && !!(d.title.trim() || d.steps.length || d.due || d.plan || d.min);
+const draftHas = d => !!d && !!(d.title.trim() || d.steps.length || d.due || d.plan || d.min || d.notes?.trim());
 function openAdd(from) {
   state.timePick = false;
-  if (from || !draftHas(state.draft)) state.draft = { title: from?.title || '', due: from?.due || null, plan: null, min: from?.min || null, steps: [], split: false };
+  if (from || !draftHas(state.draft)) state.draft = { title: from?.title || '', due: from?.due || null, plan: null, min: from?.min || null, steps: [], split: false, notes: '' };
   state.duePick = null;
   state.layer = { type: 'add' };
   renderLayer(true);
@@ -5158,7 +5327,7 @@ function saveNew() {
   // With no steps, the task is one step of its own, so Start works straight away.
   const steps = state.draft.steps.filter(s => s.title.trim()).map(s => ({ title: s.title.trim(), est: s.est || null, ...(s.real && s.est ? { real: true } : {}) }));
   const t = {
-    id: newId('t'), title, due: isKey(state.draft.due) ? state.draft.due : null, dueTime: isKey(state.draft.due) ? state.draft.dueTime || null : null, study: true, createdAt: Date.now(), archived: false, completedAt: null,
+    id: newId('t'), title, due: isKey(state.draft.due) ? state.draft.due : null, dueTime: isKey(state.draft.due) ? state.draft.dueTime || null : null, notes: (state.draft.notes || '').trim(), study: true, createdAt: Date.now(), archived: false, completedAt: null,
     steps: (steps.length ? steps : [{ title, est: state.draft.min || null }]).map(s => ({ id: newId('s'), ...s, done: false, actual: null, doneAt: null }))
   };
   const tpl = state.draft.template && templates().find(x => x.id === state.draft.template);
@@ -6120,7 +6289,7 @@ document.addEventListener('click', e => {
   Alert.unlock();
   if (['focus-task', 'sel-start', 'start-step', 'pick-task'].includes(act)) Alert.askPermission();
   switch (act) {
-    case 'open-add': { const q = (state.quick || '').trim(); state.quick = ''; openAdd(q ? parseQuick(q) : null); break; }
+    case 'open-add': { const q = (state.quick || '').trim().slice(0, 200); state.quick = ''; openAdd(q ? { title: q } : null); break; }
     case 'add-cancel': state.draft = null; closeLayer(); break;
     case 'draft-split': state.draft.split = true; renderLayer(); $('#draft-step').focus(); break;
     case 'draft-unsplit': state.draft.split = false; renderLayer(); $('#new-min').focus(); break;
@@ -6226,6 +6395,8 @@ document.addEventListener('click', e => {
     case 'focus-min': minimizeFocus(); break;
     case 'focus-open': state.focusOpen = true; render(); break;
     case 'pop-out': popOut(); break;
+    case 'pop-list': popList(); break;
+    case 'tour': closeLayer(); startTour(); break;
     case 'end-session': if (!askUnseen()) endSession(); break;
     case 'unseen-all': if (s?.active) s.active.unseen = 0; state.ask = null; endSession(); break;
     case 'unseen-back': state.ask = null; renderFocus(); break;
@@ -6460,6 +6631,7 @@ document.addEventListener('input', e => {
   else if (el.id === 'quick-input') { state.quick = el.value; $('#quick-hint').innerHTML = quickHint(el.value); }
   else if (el.id === 'new-min') state.draft.min = parseMin(el.value);
   else if (el.id === 'new-title') { state.draft.title = el.value; if (el.value.trim()) $('#new-err').hidden = true; }
+  else if (el.id === 'new-notes') { state.draft.notes = el.value; autosize(el); }
   else if (el.id === 'split-name' && state.ask) state.ask.name = el.value;
   else if ((el.id === 'split-min' || el.id === 'forgot-min') && state.ask) state.ask.min = parseMin(el.value);
   else if (el.dataset.draft) {
@@ -6556,6 +6728,17 @@ document.addEventListener('toggle', e => {
 
 document.addEventListener('keydown', e => {
   const el = e.target;
+  if (tour) {
+    if (e.key === 'Escape') { e.preventDefault(); endTour(); }
+    else if (e.key === 'ArrowRight' || (e.key === 'Enter' && !el.closest?.('button'))) { e.preventDefault(); tourMove(1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); tourMove(-1); }
+    else if (e.key === 'Tab') { // the keyboard stays in the box
+      const bs = [...document.querySelectorAll('#tour button')], i = bs.indexOf(document.activeElement);
+      e.preventDefault(); bs[(i + (e.shiftKey ? bs.length - 1 : 1)) % bs.length]?.focus();
+    }
+    else if (!el.closest?.('#tour')) e.preventDefault();
+    return;
+  }
   // Ctrl+Shift+D (or ⌘⇧D) opens the tester panel. For everyone else it stays the browser's own shortcut.
   if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === 'd' && Tester.status !== 'no') {
     e.preventDefault();
@@ -6628,6 +6811,99 @@ document.addEventListener('keydown', e => {
     else if (state.focusOpen) minimizeFocus();
   }
 });
+
+/* ---------- the tour: one part of Paced at a time, with a line from it to a box saying what it does ----------
+   It's all Next and Back: nothing on the page has to be pressed, and Skip tour ends it at any point. It opens Study Mode
+   itself for the steps about it. Steps whose part isn't on screen (no tasks yet, say) are left out. */
+const TOUR = [
+  { view: 'home', at: '#quick-input', title: 'Add a task', text: 'Type a task and press Enter. End it with a day, like “dentist fri”, and add subtasks after a colon: “groceries: eggs, milk”.' },
+  { view: 'home', at: '#main .plain-list', title: 'Your list', text: 'Tick the circle when a task is done. Tap a task for its due date and time, a description and subtasks. Drag tasks to put them in any order.' },
+  { view: 'home', at: '.lists', title: 'Lists', text: 'Keep separate lists, like one for each class. Drop a task on a list’s name to move it there.' },
+  { view: 'home', at: '[data-act="ms-mode"]', title: 'Pick several at once', text: 'Shift-click tasks or drag across them (or press Select on a phone). A menu gives them one due date, groups them, or makes them a list.' },
+  { view: 'home', at: '#side', title: 'Study', text: 'For the big things. Drag a task here, or press the book beside it, to break it into small timed steps.' },
+  { view: 'home', at: '[data-act="pop-list"]', title: 'Pop out', text: 'A small copy of your list in its own window. Pin it to keep it on top of your other apps.' },
+  { view: 'home', at: '[data-act="open-notes"]', title: 'Notes', text: 'Catch a thought without losing your place. Press N anywhere to write one.' },
+  { view: 'home', at: '[data-act="show-history"]', title: 'History', text: 'How your study sessions went, and when you work best.' },
+  { view: 'home', at: '[data-act="open-look"]', title: 'Settings', text: 'Colors, sounds, importing tasks, and this tour again.' },
+  { view: 'study', at: '.mode-row', title: 'Study Mode', text: 'Everything for big tasks lives here. My tasks takes you back to your list.' },
+  { view: 'study', at: '#quick-add', title: 'Add a Study task', text: 'Enter adds it by name. The Add button lets you set it up first: steps and minutes, a due date, when to work on it, or a template.' },
+  { view: 'study', at: '#next', title: 'Next up', text: 'The one thing to start now. Start begins it.' },
+  { view: 'study', at: '#day', title: 'Today', text: 'Your day as a timeline. Drag Study tasks onto it to plan when you’ll do them, and add breaks.' },
+  { view: 'study', at: '#main .tasks .play', title: 'Start', text: 'Paced times each step and tells you when to take a break. The crossed-out book beside it puts a task back on My tasks.' }
+];
+let tour = null; // { steps: the ones on screen, k: which, back: the view you were on }
+const tourTarget = s => { const el = $(s.at); return el && !el.closest('[hidden]') && el.getClientRects().length ? el : null; };
+function startTour() {
+  if (!state.ready || state.focusOpen || Store.mode === 'signin' || tour) return;
+  state.layer = null; renderLayer(); clearSel();
+  const back = state.view, steps = [];
+  // Which steps have something to point at. The page is redrawn for each mode before anything is painted.
+  for (const v of ['home', 'study']) { state.view = v; render(); TOUR.forEach((s, i) => { if (s.view === v && tourTarget(s)) steps.push(i); }); }
+  state.view = back; render();
+  if (!steps.length) return;
+  tour = { steps, k: 0, back };
+  showTourStep();
+}
+function showTourStep() {
+  const s = TOUR[tour.steps[tour.k]];
+  if (state.view !== s.view) { state.view = s.view; render(); }
+  tourTarget(s)?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  drawTour(true);
+}
+function tourMove(n) {
+  const k = tour.k + n;
+  if (k < 0) return;
+  if (k >= tour.steps.length) { endTour(); return; }
+  tour.k = k;
+  showTourStep();
+}
+function endTour() {
+  if (!tour) return;
+  const back = tour.back;
+  tour = null;
+  $('#tour')?.remove();
+  state.meta.tourDone = true; saveMeta();
+  state.view = back; render();
+}
+function drawTour(focus) {
+  if (!tour) return;
+  const s = TOUR[tour.steps[tour.k]], el = tourTarget(s);
+  if (!el) return;
+  let box = $('#tour');
+  if (!box) {
+    box = document.createElement('div'); box.id = 'tour'; box.className = 'tour';
+    box.addEventListener('click', e => { const a = e.target.closest('[data-tour]')?.dataset.tour; if (a === 'next') tourMove(1); else if (a === 'back') tourMove(-1); else if (a === 'skip') endTour(); });
+    document.body.appendChild(box);
+  }
+  const vw = document.documentElement.clientWidth, vh = innerHeight, q = el.getBoundingClientRect(), pad = 6, gap = 46, edge = 12;
+  const r = { l: Math.max(3, q.left - pad), t: Math.max(3, q.top - pad), r: Math.min(vw - 3, q.right + pad), b: Math.min(vh - 3, q.bottom + pad) };
+  const n = tour.steps.length, k = tour.k, last = k === n - 1;
+  box.innerHTML = `<svg class="tour-svg" width="${vw}" height="${vh}" aria-hidden="true">
+      <defs><mask id="tour-hole"><rect width="${vw}" height="${vh}" fill="#fff"/><rect x="${r.l}" y="${r.t}" width="${r.r - r.l}" height="${r.b - r.t}" rx="10" fill="#000"/></mask></defs>
+      <rect class="tour-scrim" width="${vw}" height="${vh}" mask="url(#tour-hole)"/>
+      <rect class="tour-ring" x="${r.l}" y="${r.t}" width="${r.r - r.l}" height="${r.b - r.t}" rx="10"/>
+      <path class="tour-line" id="tour-line"/><circle class="tour-dot" id="tour-dot" r="4"/>
+    </svg>
+    <section class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-title">
+      <span class="tour-count">${k + 1} of ${n}</span>
+      <h3 id="tour-title">${esc(s.title)}</h3>
+      <p>${esc(s.text)}</p>
+      <div class="tour-acts"><button class="link small" data-tour="skip">Skip tour</button><span class="row-actions">${k ? '<button class="btn ghost small" data-tour="back">Back</button>' : ''}<button class="btn primary small" data-tour="next">${last ? 'Done' : 'Next'}</button></span></div>
+    </section>`;
+  // The box goes below the part, or above it, or beside it; on a small screen, at whichever end of the screen is free.
+  const card = box.querySelector('.tour-card'), cw = card.offsetWidth, ch = card.offsetHeight, cx = (r.l + r.r) / 2, cy = (r.t + r.b) / 2;
+  const across = x => clamp(x - cw / 2, edge, vw - cw - edge), down = y => clamp(y - ch / 2, edge, vh - ch - edge);
+  const spots = [[across(cx), r.b + gap], [across(cx), r.t - gap - ch], [r.r + gap, down(cy)], [r.l - gap - cw, down(cy)]];
+  let [x, y] = spots.find(([x, y]) => x >= edge && y >= edge && x + cw <= vw - edge && y + ch <= vh - edge) || [across(cx), cy > vh / 2 ? edge : vh - ch - edge];
+  card.style.left = x + 'px'; card.style.top = y + 'px';
+  // The line runs from the nearest edge of the part to the nearest edge of the box.
+  const c = { x: x + cw / 2, y: y + ch / 2 }, from = { x: clamp(c.x, r.l, r.r), y: clamp(c.y, r.t, r.b) }, to = { x: clamp(from.x, x, x + cw), y: clamp(from.y, y, y + ch) };
+  box.querySelector('#tour-line').setAttribute('d', `M${from.x} ${from.y}L${to.x} ${to.y}`);
+  const dot = box.querySelector('#tour-dot'); dot.setAttribute('cx', from.x); dot.setAttribute('cy', from.y);
+  if (focus) box.querySelector('[data-tour="next"]').focus({ preventScroll: true });
+}
+addEventListener('resize', () => requestAnimationFrame(() => drawTour()));
+addEventListener('scroll', () => requestAnimationFrame(() => drawTour()), { passive: true });
 
 /* ---------- clock ---------- */
 let lastMinute = -1, breakWasOver = null, lastSeen = null, seenSaved = 0;
@@ -6736,6 +7012,7 @@ function checkBreakDue(s) {
 function showClocks() {
   const m = state.meta, s = m.session, a = s && s.active, c = liveClock();
   if (c) document.querySelectorAll('[data-tick="mini"]').forEach(n => { n.textContent = fmtClock(c.left); });
+  if (c) [listWin, listPin].forEach(w => { if (w && !w.closed) w.document.querySelectorAll('[data-tick="pl"]').forEach(n => { n.textContent = fmtClock(c.left); }); });
   $('#mini').classList.toggle('over', !!(c && c.over));
   $('#mini').classList.toggle('late', !!(c && c.late));
   const title = !c ? BASE_TITLE : c.paused ? `Paused · ${c.label}` : `${fmtClock(c.left)} ${c.label}`;
@@ -6847,6 +7124,8 @@ Store.init().then(() => {
   state.ready = true;
   render();
   checkRepeats();
+  // The tour shows once, for everyone, the first time Paced opens after it was added. Settings has it again.
+  if (!state.meta.tourDone) setTimeout(() => { if (!state.meta.tourDone && !state.layer && !state.focusOpen) startTour(); }, 700);
   if (new URLSearchParams(location.search).has('debug')) openDebug(); // waits for the tester check if it's still going
 });
 </script>
