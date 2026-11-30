@@ -333,7 +333,52 @@ body.dragging .tblock, body.dragging .task, body.dragging .rail { cursor: grabbi
 .to-study:hover { color: var(--accent); }
 @media (hover: none) { .to-study { opacity: .6; } }
 /* Lists, groups and picking several */
-.lists { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
+.lists-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 18px 0 10px; }
+.lists-bar .row-actions { margin-left: auto; gap: 6px; }
+.lists { display: flex; flex-wrap: wrap; gap: 6px; }
+.lists .chip { cursor: grab; }
+.lists .chip.shown { border-color: var(--accent); }
+.col-head { display: flex; align-items: center; gap: 6px; min-height: 36px; margin: 4px 0 8px; }
+.col-name { margin: 0; padding: 2px 0; border: none; background: none; color: var(--ink); font: 700 22px/1.2 var(--font-display); letter-spacing: -.01em; text-align: left; }
+.col-go:hover { color: var(--accent); }
+.col-head .icon-btn { margin-left: auto; color: var(--muted); }
+.col-empty { margin: 0 0 8px; padding: 18px; border: 1px dashed var(--line); border-radius: var(--r); color: var(--muted); font-size: 14px; text-align: center; }
+.plain-list.none { min-height: 0; box-shadow: none; }
+.board.multi { display: grid; grid-template-columns: repeat(var(--cols), minmax(280px, 1fr)); gap: 24px; align-items: start; }
+body.wide-board .app, body.wide-board .topbar { max-width: min(100%, calc(var(--board-cols) * 520px + 64px)); }
+@media (max-width: 719px) {
+  .board.multi { grid-template-columns: repeat(var(--cols), 86vw); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--side-l); margin: 0 calc(-1 * var(--side-r)) 0 calc(-1 * var(--side-l)); padding: 0 var(--side-r) 4px var(--side-l); }
+  .board.multi .col { scroll-snap-align: start; }
+}
+.done-drop { margin-top: 8px; }
+.done-drop .done-row { margin-top: 0; padding: 10px 12px; }
+.done-drop .done-row svg { transform: none; transition: transform .15s; }
+.done-drop .done-row[aria-expanded="true"] svg { transform: rotate(180deg); }
+.done-list .task-title { color: var(--muted); text-decoration: line-through; }
+.done-list .task.plain { cursor: default; }
+.notes-dock { display: grid; gap: 8px; margin: 0 0 12px; padding: 12px 14px; border-radius: var(--r); background: var(--surface); box-shadow: var(--shadow); }
+.nd-head { display: flex; align-items: center; gap: 8px; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.nd-head svg { color: var(--accent); }
+.nd-head .icon-btn { margin-left: auto; width: 30px; height: 30px; color: var(--muted); }
+.notes-dock .notes-add { margin: 0; }
+.notes-dock .notes { max-height: 240px; overflow-y: auto; margin: 0; }
+.drop-zone { position: fixed; z-index: 39; display: grid; place-items: center; border-radius: 10px; background: color-mix(in srgb, var(--accent) 14%, transparent); border: 2px dashed var(--accent); color: var(--accent); font-size: 13px; font-weight: 700; pointer-events: none; }
+.drop-zone.on { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+#col-zone { border: none; background: var(--accent); }
+[data-drag="notes"] { touch-action: pan-y; }
+.tpl-new { display: grid; gap: 8px; margin: 14px 0 6px; padding: 14px; border-radius: var(--r); background: var(--accent-soft); }
+.tpl-new .step-add { margin-top: 0; }
+.tpl-tip { margin: 14px 0 6px; padding: 12px 14px; border-radius: var(--r); background: var(--surface-2); font-size: 14px; color: var(--muted); }
+.tpl-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; }
+.tpl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.tpl-main { flex: 1 1 200px; min-width: 0; display: grid; gap: 2px; }
+.tpl-rename { width: 100%; padding: 3px 6px; margin-left: -6px; border: none; border-radius: 6px; background: transparent; color: var(--ink); font: 600 15px/1.3 var(--font-body); }
+.tpl-rename:hover { background: var(--surface-2); }
+.tpl-rename:focus { outline: none; box-shadow: 0 0 0 2px var(--accent); background: var(--bg); }
+.tpl-main small { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.tpl .row-actions { gap: 6px; }
+.tpl .btn.on { background: var(--accent-soft); color: var(--accent); }
+.tpl .tpl-repeat { flex-basis: 100%; }
 .lists .chip { display: inline-flex; align-items: center; gap: 6px; }
 .lists .chip .count { padding: 2px 6px; }
 .lists .chip.on .count { background: var(--surface); }
@@ -344,7 +389,6 @@ body.dragging .tblock, body.dragging .task, body.dragging .rail { cursor: grabbi
 .list-name:hover { background: var(--surface-2); }
 .list-name:focus { outline: none; background: var(--surface); box-shadow: 0 0 0 2px var(--accent); }
 .title-row .btn.on { background: var(--accent-soft); color: var(--accent); }
-.plain-list.picking .task-body { cursor: pointer; }
 .task.plain.selected { background: var(--accent-soft); }
 .task.plain.moving { opacity: .4; }
 .group { list-style: none; border-bottom: 1px solid var(--line); }
@@ -383,39 +427,6 @@ body.locked .sel-lines { display: none; }
 .drop-line { position: fixed; z-index: 40; height: 3px; border-radius: 2px; background: var(--accent); pointer-events: none; }
 .drop-line::before { content: ""; position: absolute; left: -4px; top: -3px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
 @media (max-width: 1039px) { body.dragging .side-sub, body.dragging .side-list, body.dragging .side-go { display: none; } }
-/* The pop-out list */
-.poplist { margin: 0; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font: 14px/1.35 var(--font-body); }
-.pl-main { display: flex; flex-direction: column; height: 100%; min-height: 0; }
-.pl-head { display: flex; align-items: center; gap: 6px; padding: 10px 8px 6px 10px; }
-.pl-head select { flex: 1; min-width: 0; padding: 4px 2px; border: none; border-radius: 6px; background: transparent; color: var(--ink); font: 700 17px/1.2 var(--font-display); }
-.pl-head .icon-btn { width: 34px; height: 34px; color: var(--muted); }
-.pl-head .icon-btn.on { color: var(--accent); background: var(--accent-soft); }
-.pl-add { padding: 0 10px 8px; }
-.pl-add .text-input { padding: 9px 10px; font-size: 14px; }
-.pl-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 6px 10px; }
-.pl-row { display: flex; align-items: center; gap: 2px; padding-right: 4px; border-radius: 8px; }
-.pl-row:hover { background: var(--surface); }
-.pl-row .check.sm { width: 34px; height: 34px; flex: none; }
-.pl-row .check.sm > span { width: 18px; height: 18px; }
-.pl-name { flex: 1; min-width: 0; display: grid; gap: 1px; padding: 7px 4px; border: none; background: none; color: var(--ink); text-align: left; font-size: 14px; }
-.pl-name span { overflow-wrap: anywhere; }
-.pl-name small { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-.pl-row .play { width: 30px; height: 30px; }
-.pl-row .play svg { width: 12px; height: 12px; }
-.pl-live { width: 10px; height: 10px; margin: 0 10px; border-radius: 50%; background: var(--accent); animation: pulse 1.6s ease-in-out infinite; }
-.pl-group, .pl-sec { display: flex; align-items: center; gap: 6px; margin: 10px 8px 2px; font: 700 12px/1.2 var(--font-body); color: var(--accent); }
-.pl-sec { margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--line); color: var(--muted); }
-.pl-sec svg { width: 14px; height: 14px; }
-.pl-gap { height: 6px; }
-.pl-empty { margin: 0; padding: 14px 10px; color: var(--muted); }
-.pl-run { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--ink); color: var(--bg); }
-.pl-run .mini-title { font-size: 13px; }
-.pl-clock { font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; }
-.pl-run .btn { padding: 5px 10px; background: var(--bg); color: var(--ink); }
-.pl-note { height: 100%; box-sizing: border-box; display: grid; gap: 10px; align-content: center; justify-items: start; padding: 24px 20px; }
-.pl-note svg { width: 26px; height: 26px; color: var(--accent); }
-.pl-note b { font: 700 18px/1.25 var(--font-display); }
-.pl-note p { margin: 0; color: var(--muted); }
 /* The tour */
 .tour { position: fixed; inset: 0; z-index: 90; }
 .tour-svg { position: absolute; left: 0; top: 0; }
@@ -884,8 +895,6 @@ const ICON = {
   clock: '<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
   book: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 015.5 4H11v15H5.5A1.5 1.5 0 014 17.5zM20 5.5A1.5 1.5 0 0018.5 4H13v15h5.5a1.5 1.5 0 001.5-1.5z"/></svg>',
   bookOff: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 015.5 4H11v15H5.5A1.5 1.5 0 014 17.5zM20 5.5A1.5 1.5 0 0018.5 4H13v15h5.5a1.5 1.5 0 001.5-1.5z"/><path d="M3 3l18 18" stroke-width="2.2"/></svg>',
-  popout: '<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="11" height="15" rx="2"/><path d="M13 3.5h7.5V11M20.5 3.5L12 12"/></svg>',
-  pin: '<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3.5h6M10 3.5v5.5L6.5 13.5h11L14 9V3.5M12 13.5v7"/></svg>',
   gear: '<svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
 };
 
@@ -1239,9 +1248,11 @@ const Store = {
     state.notes = notes;
     state.meta = normMeta(meta);
     speedCache = null;
+    Undo.sync();
   },
 
   write(id, data) {
+    Undo.note(id, data);
     if (this.mode !== 'cloud') { clearTimeout(this.localTimer); this.localTimer = setTimeout(() => this.saveLocal(), 60); return; }
     let q = this.queue.get(id);
     if (!q) { q = { busy: false, next: null }; this.queue.set(id, q); }
@@ -1449,6 +1460,71 @@ function authError(e) {
   }[e && e.code] || 'Something went wrong. Please try again.';
 }
 
+/* ----- Ctrl+Z and Ctrl+Y: every change you make, to tasks, notes and your lists, plans and templates, can be undone and redone.
+   Each save passes through here with what it was before. Changes made together (in one click, or a few keys within
+   a moment on the same thing) undo together. The timer's own running state isn't part of it, and something that
+   changes by itself, like the timer finishing a step, takes the undos for that task with it, so undo never brings
+   back an old copy over newer work. */
+const UNDO_KEYS = ['lists', 'groups', 'templates', 'plan', 'dayPlans', 'schedules', 'hours', 'look', 'sound', 'idleMin', 'checkMin', 'method'];
+const UNDO_MAX = 100, UNDO_JOIN_MS = 1200, USER_MS = 1500;
+let lastUserAt = 0;
+['pointerdown', 'pointerup', 'click', 'keydown', 'input', 'change', 'submit'].forEach(n => addEventListener(n, () => { lastUserAt = Date.now(); }, true));
+const Undo = {
+  past: [], future: [], open: null, applying: false, known: new Map(), metaShadow: null,
+  metaPart: () => JSON.stringify(UNDO_KEYS.map(k => state.meta[k] ?? null)),
+  tracked: id => id === 'meta' || id.startsWith('t_') || id.startsWith('n_'),
+  // What everything is now, after loading or after another device changed it.
+  sync() {
+    this.known = new Map([...state.tasks.values(), ...state.notes.values()].map(x => [x.id, JSON.stringify(x)]));
+    this.metaShadow = this.metaPart();
+  },
+  note(id, data) {
+    if (!this.tracked(id)) return;
+    const before = id === 'meta' ? this.metaShadow : this.known.get(id) ?? null;
+    const after = id === 'meta' ? this.metaPart() : data == null ? null : JSON.stringify(data);
+    if (id === 'meta') this.metaShadow = after; else if (after == null) this.known.delete(id); else this.known.set(id, after);
+    if (this.applying || before === after) return;
+    if (Date.now() - lastUserAt > USER_MS) { const drop = b => !b.map.has(id); this.past = this.past.filter(drop); this.future = this.future.filter(drop); return; }
+    if (!this.open) { this.open = new Map(); setTimeout(() => this.close(), 0); }
+    const c = this.open.get(id);
+    if (c) c.after = after; else this.open.set(id, { before, after });
+  },
+  close() {
+    const map = this.open; this.open = null;
+    if (!map?.size) return;
+    const last = this.past.at(-1), now = Date.now(), [id] = map.keys();
+    // Typing into one thing a key at a time is one change.
+    if (last && map.size === 1 && last.map.size === 1 && last.map.has(id) && now - last.at < UNDO_JOIN_MS && id !== 'meta') { last.map.get(id).after = map.get(id).after; last.at = now; }
+    else this.past = [...this.past, { map, at: now }].slice(-UNDO_MAX);
+    this.future = [];
+  },
+  apply(b, which) {
+    this.applying = true;
+    try {
+      for (const [id, v] of b.map) {
+        const val = v[which];
+        if (id === 'meta') { const parts = JSON.parse(val); UNDO_KEYS.forEach((k, i) => { if (parts[i] == null) delete state.meta[k]; else state.meta[k] = parts[i]; }); saveMeta(); }
+        else if (id.startsWith('t_')) { if (val == null) removeTask(id); else saveTask(normTask(id, JSON.parse(val))); }
+        else if (val == null) { state.notes.delete(id); Store.write(id, null); } else saveNote(JSON.parse(val));
+      }
+    } finally { this.applying = false; }
+    state.sel.clear(); state.duePick = null; state.msCal = false;
+    render(); if (state.layer) renderLayer();
+  },
+  undo() {
+    this.close();
+    const b = this.past.pop();
+    if (!b) { toast('Nothing to undo'); return; }
+    this.apply(b, 'before'); this.future.push(b);
+    toast('Undone', 'Redo', () => this.redo());
+  },
+  redo() {
+    const b = this.future.pop();
+    if (!b) { toast('Nothing to redo'); return; }
+    this.apply(b, 'after'); this.past.push(b);
+    toast('Redone', 'Undo', () => this.undo());
+  }
+};
 function saveTask(t) { state.tasks.set(t.id, t); speedCache = null; Store.write(t.id, t); }
 function removeTask(id) { state.tasks.delete(id); speedCache = null; Store.write(id, null); }
 function saveMeta() { Store.write('meta', state.meta); }
@@ -1769,7 +1845,6 @@ function render() {
   renderSide();
   paintSel();
   showPip();
-  renderPopList();
   paintClock();
   leaveFocus();
 }
@@ -1782,7 +1857,7 @@ function renderMain() {
   renderNext();
   if (!state.ready) { main.innerHTML = '<div class="loading"><span class="pulse"></span>Loading your tasks…</div>'; return; }
   if (Store.mode === 'signin') { main.innerHTML = authHTML(); return; }
-  main.innerHTML = state.view === 'archive' ? archiveHTML() : state.view === 'history' ? historyPageHTML() : state.view === 'study' ? studyHTML() : homeHTML();
+  main.innerHTML = state.view === 'history' ? historyPageHTML() : state.view === 'study' ? studyHTML() : homeHTML();
   if (state.view === 'history') renderPerf();
 }
 
@@ -2217,8 +2292,7 @@ function connectedHTML() {
 // The places you can go sit together on the right. Completed tasks are at the end of your list, where you finish them.
 function topbarHTML() {
   return `<div class="brand-row"><div class="brand">${ICON.mark}<span class="brand-name">Paced</span></div>
-    <div class="row-actions"><button class="btn ghost small" data-act="open-notes" title="Jot down a thought (press N)" aria-label="Notes${noteCount() ? `, ${noteCount()}` : ''}">${ICON.notes}<span class="notes-word">Notes</span>${noteCount() ? `<span class="count">${noteCount()}</span>` : ''}</button>
-    ${canPopList() ? `<button class="btn ghost small" data-act="pop-list" title="Open a small copy of your list in its own window, which you can pin on top">${ICON.popout}<span class="notes-word">Pop out</span></button>` : ''}
+    <div class="row-actions"><button class="btn ghost small" data-act="open-notes" data-drag="notes" title="Jot down a thought (press N). Drag it above the add box to keep notes there" aria-label="Notes${noteCount() ? `, ${noteCount()}` : ''}">${ICON.notes}<span class="notes-word">Notes</span>${noteCount() ? `<span class="count">${noteCount()}</span>` : ''}</button>
     <button class="btn ghost small" data-act="show-history">History</button>
     <button class="icon-btn" data-act="open-look" title="Settings" aria-label="Settings">${ICON.gear}</button></div></div>
     ${state.view === 'study' ? `<div class="mode-row"><button class="btn ghost small" data-act="show-home">${ICON.back}My tasks</button><span class="mode-name">${ICON.book}Study Mode</span></div>` : ''}`;
@@ -2367,12 +2441,13 @@ function quickHint(text) {
   }
   const q = parseQuick(text), x = findTemplate(q.title);
   if (!q.title) return 'Type a name for the task';
-  if (x) return `Uses your template <b>${esc(x.name)}</b>${home ? ' (in Study)' : ''}: ${esc(templateWords({ ...x, uses: 0 }))}${q.due ? ` · due ${esc(fmtFullDay(q.due))}` : ''}`;
+  if (x) return `Uses your template <b>${esc(x.name)}</b>${oneStudy(x) ? ' (in Study)' : ''}: ${esc(templateWords({ ...x, uses: 0 }))}${q.due ? ` · due ${esc(fmtFullDay(q.due))}` : ''}`;
   if (home && !q.min) return `Adds <b>${esc(q.title)}</b>${q.due ? ` · due ${esc(fmtFullDay(q.due))}` : ''}`;
   return `Adds <b>${esc(q.title)}</b>${home ? ' to Study' : ''}${q.min ? ` · ${fmtMin(q.min)}` : ' · no minutes needed, it counts up'}${q.due ? ` · due ${esc(fmtFullDay(q.due))}` : ''}`;
 }
-// "pop" is the add box in the pop-out list, which adds to the list shown there, like My tasks.
-function quickAdd(text, pop) {
+// With a list, it's the add box of a list shown beside the main one, which adds there, like My tasks.
+function quickAdd(text, toList) {
+  const pop = toList !== undefined;
   const el = pop ? null : $('#quick-input'), raw = (text ?? el.value).trim();
   if (!raw) { el?.focus(); return; }
   if (!pop && state.view === 'study') { // Study Mode: by name only. Setting one up is the Add button's job
@@ -2387,11 +2462,11 @@ function quickAdd(text, pop) {
   }
   const p = parseQuickSteps(raw), q = p ? { title: p.title, due: p.due } : parseQuick(raw);
   if (!q.title) { el?.focus(); return; }
-  const x = !p && findTemplate(q.title);
+  const x = !p && !pop && findTemplate(q.title);
   if (x) { quickFromTemplate(x, q.due); return; }
   const step = (title, est) => ({ id: newId('s'), title, est: est || null, done: false, actual: null, doneAt: null });
   const study = quickStudy(p, q);
-  const listId = state.listId;
+  const listId = pop ? toList : state.listId;
   const t = { id: newId('t'), title: q.title, due: q.due, notes: '', study, listId, order: topOrder(listId), createdAt: Date.now(), archived: false, completedAt: null,
     steps: p ? p.steps.map(y => step(y.title, study ? y.min : null)) : study ? [step(q.title, q.min)] : [] };
   saveTask(t);
@@ -2400,21 +2475,24 @@ function quickAdd(text, pop) {
   if (!pop) $('#quick-input')?.focus();
   toast(`Added “${t.title}”${study ? ' to Study' : ''}`, 'Undo', () => { removeTask(t.id); render(); });
 }
-// The same as the New task sheet would make from the template, without opening it.
-function taskFromTemplate(x, due, id = newId('t')) {
-  const d = templateDraft(x);
-  return { id, title: x.name, due: due || null, createdAt: Date.now(), archived: false, completedAt: null, study: true, template: x.id, list: x.list,
-    steps: d.steps.map(st => ({ id: newId('s'), title: st.title, est: st.est || null, ...(st.real && st.est ? { real: true } : {}), done: false, actual: null, doneAt: null })) };
+// The tasks a template makes, at the top of a list. A Study step starts at the time it really took.
+function tasksFromTemplate(x, due, id = newId('t'), listId = state.listId) {
+  const items = tplItems(x);
+  let o = topOrder(listId, items.length + 1);
+  return items.map((it, i) => ({ id: i ? `${id}_${i}` : id, title: it.title, due: due || null, notes: it.notes || '', study: !!it.study, listId, order: o++,
+    createdAt: Date.now() + i, archived: false, completedAt: null, template: x.id, tplItem: i, ...(it.study && it.list != null ? { list: it.list } : {}),
+    steps: it.steps.map(st => { const est = it.study ? templateMin(st) : null; return { id: newId('s'), title: st.title, est: est || null, ...(est && (st.runs || []).length ? { real: true } : {}), done: false, actual: null, doneAt: null }; }) }));
 }
-function quickFromTemplate(x, due) {
-  const t = taskFromTemplate(x, due);
+function addFromTemplate(x, due) {
+  const ts = tasksFromTemplate(x, due);
   state.meta.templates = templates().map(y => y === x ? { ...y, uses: (y.uses || 0) + 1 } : y);
-  saveMeta(); saveTask(t);
+  saveMeta(); ts.forEach(saveTask);
   state.quick = '';
-  render();
-  $('#quick-input')?.focus();
-  toast(`Added “${t.title}” from your template${state.view !== 'study' ? ' to Study' : ''}`, 'Undo', () => { removeTask(t.id); state.meta.templates = templates().map(y => y.id === x.id ? { ...y, uses: Math.max(0, (y.uses || 1) - 1) } : y); saveMeta(); render(); });
+  rerender();
+  const study = ts.every(t => t.study);
+  toast(`Added ${ts.length === 1 ? `“${ts[0].title}”` : `${ts.length} tasks`} from your template${study ? ' to Study' : ''}`, 'Undo', () => { ts.forEach(t => removeTask(t.id)); state.meta.templates = templates().map(y => y.id === x.id ? { ...y, uses: Math.max(0, (y.uses || 1) - 1) } : y); saveMeta(); rerender(); });
 }
+const quickFromTemplate = (x, due) => { addFromTemplate(x, due); $('#quick-input')?.focus(); };
 const quickHTML = study => `<form class="quick-add" id="quick-add">
     <input id="quick-input" class="text-input" autocomplete="off" enterkeyhint="done" value="${esc(state.quick || '')}" placeholder="${study ? 'Add a Study task' : 'Add a task'}" aria-label="${study ? 'Add a Study task. Enter adds it by name; the Add button sets it up first.' : 'Add a task. You can end it with a day like fri, and add subtasks after a colon.'}" aria-describedby="quick-hint">
     ${study ? `<button type="button" class="btn primary" data-act="open-add" title="Set it up before adding it">${ICON.plus}Add</button>` : `<button type="submit" class="btn primary">${ICON.plus}Add</button>`}
@@ -2428,34 +2506,95 @@ function homeSub(list) {
 // My tasks: a plain list, like a page of notes. Each task is a circle, its name and a grey line, with its subtasks under it.
 const LIST_KEY = 'paced:list'; // which list you're on is for each device
 try { state.listId = localStorage.getItem(LIST_KEY) || null; } catch (e) { state.listId = null; }
+const BOARD_KEY = 'paced:board', NOTES_DOCK_KEY = 'paced:notesdock', DONE_KEY = 'paced:doneopen'; // how the page is laid out is for each device
+try { state.cols = JSON.parse(localStorage.getItem(BOARD_KEY) || '[]'); } catch (e) { state.cols = []; }
+try { state.notesDock = localStorage.getItem(NOTES_DOCK_KEY) === '1'; } catch (e) { state.notesDock = false; }
+try { state.doneOpen = new Set(JSON.parse(localStorage.getItem(DONE_KEY) || '[]')); } catch (e) { state.doneOpen = new Set(); }
+const remember = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const listKey = id => id || ''; // My tasks is ''
+// The lists shown, left to right. Your list is always one of them; drag another list's name beside it to add it.
+function boardCols() {
+  const ok = id => id === null || lists().some(l => l.id === id);
+  let c = [...new Set((state.cols || []).map(x => x || null))].filter(ok);
+  if (!c.includes(state.listId)) c = c.length ? [state.listId, ...c] : [state.listId];
+  return c;
+}
+function setCols(c) { state.cols = c; remember(BOARD_KEY, JSON.stringify(c)); }
 function homeHTML() {
   if (state.listId && !lists().some(l => l.id === state.listId)) state.listId = null;
-  const cur = state.listId, list = plainTasks(), done = archivedTasks().length;
-  const doneLink = done ? `<button class="done-row" data-act="show-archive"><span>Completed (${done})</span>${ICON.back}</button>` : '';
-  return `<div class="title-row">${cur ? `<input id="list-name" class="list-name" value="${esc(listName(cur))}" aria-label="List name" autocomplete="off">` : '<h1>My tasks</h1>'}
-    <div class="row-actions">${list.length ? `<button class="btn ghost small${state.selMode ? ' on' : ''}" data-act="ms-mode" aria-pressed="${!!state.selMode}" title="Tap tasks to select them. With a mouse, Shift-click or drag across them">${state.selMode ? 'Done' : 'Select'}</button>` : ''}
-    ${cur ? '<button class="btn ghost small" data-act="list-del">Delete list</button>' : ''}</div></div>
-  ${listsNavHTML()}
-  ${quickHTML(false)}
-  ${list.length ? `<ul class="tasks plain-list${state.selMode ? ' picking' : ''}">${listHTML(list)}</ul>` : `
-  <section class="empty">
-    <h2>${cur ? 'This list is empty' : studyTasks().length ? 'Nothing else on your list' : 'Nothing to do yet'}</h2>
-    <ol class="how-list">
-      <li>Type a task in the box above and press Enter. End it with a day, like “call the dentist fri”.</li>
-      <li>Tap a task to give it a due date, a time, or a description with subtasks. Drag tasks to put them in any order.</li>
-      <li>Shift-click or drag across tasks to select several: give them one due date, group them, or make them a list of their own.</li>
-      <li>Something big? Drag it onto <b>Study</b>, or tap ${ICON.book} beside it, to break it into small timed steps.</li>
-    </ol>
-    ${cur ? '' : '<div class="row"><button class="btn ghost" data-act="open-import">Import tasks from elsewhere</button></div>'}
-  </section>`}
-  ${doneLink}
+  const cols = boardCols();
+  document.body.classList.toggle('wide-board', cols.length > 1);
+  document.body.style.setProperty('--board-cols', cols.length);
+  return `${listsBarHTML(cols)}
+  <div class="board${cols.length > 1 ? ' multi' : ''}" style="--cols:${cols.length}">${cols.map(id => colHTML(id, id === state.listId, cols.length > 1)).join('')}</div>
   ${savedLine()}`;
 }
-function listsNavHTML() {
+// Your lists, with Templates and Delete list at the end of the same row.
+function listsBarHTML(cols) {
   const all = [{ id: null, name: 'My tasks' }, ...lists()];
-  return `<nav class="lists" aria-label="Your lists">${all.map(l => `<button class="chip${l.id === state.listId ? ' on' : ''}" data-act="list-go" data-v="${l.id || ''}" data-list-chip="${l.id || ''}"${l.id === state.listId ? ' aria-current="page"' : ''}>${esc(l.name)}<span class="count">${plainTasks(l.id).length}</span></button>`).join('')}
-    <button class="chip add-list" data-act="list-new">${ICON.plus}New list</button></nav>`;
+  return `<div class="lists-bar"><nav class="lists" aria-label="Your lists">${all.map(l => `<button class="chip${l.id === state.listId ? ' on' : cols.includes(l.id) ? ' shown' : ''}" data-act="list-go" data-v="${l.id || ''}" data-list-chip="${l.id || ''}"${l.id === state.listId ? ' aria-current="page"' : ''} title="Open it, or drag it beside your list to see both">${esc(l.name)}<span class="count">${plainTasks(l.id).length}</span></button>`).join('')}
+    <button class="chip add-list" data-act="list-new">${ICON.plus}New list</button></nav>
+    <div class="row-actions"><button class="btn ghost small" data-act="open-templates" title="Make templates from the tasks you pick, and use, repeat or delete them">Templates</button>
+    ${state.listId ? '<button class="btn ghost small" data-act="list-del">Delete list</button>' : ''}</div></div>`;
 }
+function colHTML(id, main, multi) {
+  const list = plainTasks(id), name = listName(id);
+  const head = main ? (id ? `<input id="list-name" class="list-name" value="${esc(name)}" aria-label="List name" autocomplete="off">` : '<h1 class="col-name">My tasks</h1>')
+    : `<button class="col-name col-go" data-act="list-go" data-v="${id || ''}" title="Make this your main list">${esc(name)}</button>`;
+  return `<section class="col${main ? ' main' : ''}" data-list="${id || ''}">
+    <div class="col-head">${head}${multi && !main ? `<button class="icon-btn" data-act="col-close" data-v="${id || ''}" title="Stop showing it here" aria-label="Stop showing ${esc(name)} here">${ICON.x}</button>` : ''}</div>
+    ${main && state.notesDock ? notesDockHTML() : ''}
+    ${main ? quickHTML(false) : `<form class="quick-add col-add" data-list="${id || ''}"><input class="text-input" placeholder="Add to ${esc(name)}" autocomplete="off" aria-label="Add a task to ${esc(name)}"><button type="submit" class="btn">${ICON.plus}Add</button></form>`}
+    <ul class="tasks plain-list${list.length ? '' : ' none'}" data-list="${id || ''}">${listHTML(list)}</ul>
+    ${!list.length && main && !multi ? `<section class="empty">
+      <h2>${id ? 'This list is empty' : studyTasks().length ? 'Nothing else on your list' : 'Nothing to do yet'}</h2>
+      <ol class="how-list">
+        <li>Type a task in the box above and press Enter. End it with a day, like “call the dentist fri”.</li>
+        <li>Tap a task for a due date, a time, or a description with subtasks. Drag tasks into any order.</li>
+        <li>Shift-click or drag across tasks to pick several: give them one due date, group them, or make them a list.</li>
+        <li>Something big? Drag it onto <b>Study</b>, or tap ${ICON.book} beside it, to break it into small timed steps.</li>
+      </ol>
+      ${id ? '' : '<div class="row"><button class="btn ghost" data-act="open-import">Import tasks from elsewhere</button></div>'}
+    </section>` : !list.length ? '<p class="col-empty">Nothing here yet.</p>' : ''}
+    ${doneDropHTML(id)}
+  </section>`;
+}
+// Completed tasks fold away under each list. Open, they can be picked like any others, to put back or delete.
+function doneDropHTML(id) {
+  const done = archivedTasks().filter(t => listOf(t) === id && (!t.study || id === null || t.listId === id));
+  if (!done.length) return '';
+  const open = state.doneOpen.has(listKey(id));
+  return `<div class="done-drop">
+    <button class="done-row" data-act="done-toggle" data-v="${id || ''}" aria-expanded="${open}"><span>Completed (${done.length})</span>${ICON.down}</button>
+    ${open ? `<ul class="tasks plain-list done-list">${done.map(doneRowHTML).join('')}</ul>` : ''}
+  </div>`;
+}
+function doneRowHTML(t) {
+  const when = t.completedAt ? `Finished ${fmtMonthDay(dateKey(new Date(t.completedAt)))}` : 'Finished';
+  return `<li class="task plain done-task${state.sel.has(t.id) ? ' selected' : ''}" data-drag="done" data-id="${t.id}">
+    <button class="check on" data-act="restore" data-id="${t.id}" title="Put it back on the list" aria-label="Put “${esc(t.title)}” back on the list"><span>${ICON.check}</span></button>
+    <button class="task-body" data-act="open-task" data-id="${t.id}"><span class="task-title">${esc(t.title)}</span><span class="task-meta">${esc(when)}${t.study ? ' · Study' : ''}</span></button>
+    <div class="task-acts"><button class="icon-btn to-study" data-act="purge" data-id="${t.id}" title="Delete for good" aria-label="Delete “${esc(t.title)}” for good">${ICON.trash}</button></div>
+  </li>`;
+}
+
+/* ----- notes, docked above the add box: drag the Notes button there, and its name away (or ×) to put it back ----- */
+function notesDockHTML() {
+  const list = [...state.notes.values()].sort((a, b) => b.createdAt - a.createdAt);
+  return `<section class="notes-dock" id="notes-dock" aria-label="Notes">
+    <div class="nd-head" data-drag="notesdock" title="Drag away to put Notes back in the top bar">${ICON.notes}<b>Notes</b>${list.length ? `<span class="count">${list.length}</span>` : ''}
+      <button class="icon-btn" data-act="notes-undock" title="Put Notes back in the top bar" aria-label="Put Notes back in the top bar">${ICON.x}</button></div>
+    <form class="notes-add" id="note-form"><textarea id="note-new" class="text-input note-input" rows="1" placeholder="Write a thought, then press Enter" aria-label="New note">${esc(state.noteDraft || '')}</textarea><button type="submit" class="btn small">Save</button></form>
+    ${list.length ? `<ul class="notes">${notesListHTML(list)}</ul>` : ''}
+  </section>`;
+}
+function setNotesDock(on) {
+  state.notesDock = on; remember(NOTES_DOCK_KEY, on ? '1' : '0');
+  if (on && state.view !== 'home') state.view = 'home';
+  render();
+  if (on) $('#note-new')?.focus();
+}
+
 // The rows, with each group's tasks under its name.
 function listHTML(list) {
   let html = '', i = 0;
@@ -2540,10 +2679,14 @@ function renderSide() {
   document.body.classList.toggle('side-on', show);
   el.innerHTML = show ? sideHTML() : '';
 }
+// The list you open takes the main place. One already shown beside it stays where it is.
 function goList(id) {
-  state.listId = id || null;
-  try { localStorage.setItem(LIST_KEY, id || ''); } catch (e) {}
-  state.sel.clear(); state.selMode = false;
+  id = id || null;
+  const c = boardCols();
+  if (!c.includes(id)) { c[c.indexOf(state.listId)] = id; setCols(c); }
+  state.listId = id;
+  remember(LIST_KEY, id || '');
+  state.sel.clear();
   render(); window.scrollTo(0, 0);
 }
 function newList(name, ids) {
@@ -2570,11 +2713,13 @@ function deleteList(id) {
   toast(`Deleted “${l.name}”. Its tasks are on My tasks.`, 'Undo', () => { state.meta.lists = was; saveMeta(); before.forEach(saveTask); goList(id); });
 }
 function groupIds(ids, name) {
-  const vis = plainTasks(), first = vis.findIndex(t => ids.includes(t.id)), before = ids.map(id => clone(state.tasks.get(id))), was = groups();
+  if (!ids.length) return;
+  const listId = listOf(state.tasks.get(ids[0])), vis = plainTasks(listId), first = vis.findIndex(t => ids.includes(t.id)), before = ids.map(id => clone(state.tasks.get(id))), was = groups();
   const g = { id: newId('g'), name: name || 'Group' };
   state.meta.groups = [...was, g]; saveMeta();
   const order = vis.filter(t => ids.includes(t.id)).map(t => t.id); // as they were on screen
-  placeIds(order, vis.slice(first).find(t => !ids.includes(t.id))?.id || null, g.id);
+  const rest = ids.filter(id => !order.includes(id)); // picked in another list: they join this one
+  placeIds([...order, ...rest], vis.slice(Math.max(0, first)).find(t => !ids.includes(t.id))?.id || null, g.id, listId);
   state.sel.clear(); state.msName = ''; render();
   if (!name) { const el = $(`.group-name[data-group="${g.id}"]`); el?.focus(); el?.select(); }
   toast(`Grouped ${ids.length} tasks`, 'Undo', () => { before.forEach(saveTask); state.meta.groups = was; saveMeta(); render(); });
@@ -2605,7 +2750,7 @@ function deleteIds(ids) {
   toast(`Deleted ${ts.length} tasks`, 'Undo', () => { before.forEach(saveTask); render(); });
 }
 function setManyDue(k, time) {
-  const ts = selIds().map(id => state.tasks.get(id)), before = ts.map(clone);
+  const ts = selOpen().map(id => state.tasks.get(id)), before = ts.map(clone);
   ts.forEach(t => {
     if (time !== undefined) { if (time && !t.due) t.due = dateKey(); t.dueTime = time || null; }
     else { t.due = k; if (!k) t.dueTime = null; }
@@ -2617,8 +2762,9 @@ function setManyDue(k, time) {
   toast(`${ts.length} tasks ${what}`, 'Undo', () => { before.forEach(saveTask); render(); });
 }
 
-/* ----- picking several tasks: Shift-click, drag across them, or Select. Lines join them to one menu ----- */
-const selIds = () => plainTasks().map(t => t.id).filter(id => state.sel.has(id)); // in the order they're shown
+/* ----- picking several tasks: Shift-click, drag across them, or a long press on a touch screen. Lines join them to one menu ----- */
+const selIds = () => [...new Set([...document.querySelectorAll('#main .task.plain')].map(r => r.dataset.id))].filter(id => state.sel.has(id)); // in the order they're shown
+const selOpen = () => selIds().filter(id => !state.tasks.get(id)?.archived), selDone = () => selIds().filter(id => state.tasks.get(id)?.archived);
 function toggleSel(id) {
   if (state.sel.has(id)) state.sel.delete(id); else state.sel.add(id);
   if (!state.sel.size) { state.duePick = null; state.msCal = false; }
@@ -2626,10 +2772,14 @@ function toggleSel(id) {
 }
 function clearSel() { state.sel.clear(); state.duePick = null; state.msCal = false; paintSel(); }
 function selMenuHTML() {
-  const ts = selIds().map(id => state.tasks.get(id)), n = ts.length;
+  const all = selIds().map(id => state.tasks.get(id)), ts = all.filter(t => !t.archived), done = all.length - ts.length, n = all.length;
+  if (!ts.length) return `<section class="sel-menu" aria-label="${n} selected">
+    <div class="sel-head"><b>${n} completed ${n === 1 ? 'task' : 'tasks'} selected</b><button class="icon-btn" data-act="ms-clear" title="Clear the selection (Esc)" aria-label="Clear the selection">${ICON.x}</button></div>
+    <div class="dm-row sel-acts"><button class="btn small" data-act="ms-restore">${ICON.back}Put back</button><button class="btn small" data-act="open-templates">Save as template</button><button class="btn small danger" data-act="ms-del">${ICON.trash}Delete for good</button></div>
+  </section>`;
   const same = f => ts.every(t => t[f] === ts[0][f]) ? ts[0][f] : null;
   const due = same('due'), time = same('dueTime'), g = ts.every(t => groupOf(t)) && same('group');
-  const others = [{ id: null, name: 'My tasks' }, ...lists()].filter(l => l.id !== state.listId);
+  const others = [{ id: null, name: 'My tasks' }, ...lists()].filter(l => !ts.every(t => listOf(t) === l.id));
   return `<section class="sel-menu" aria-label="${n} selected">
     <div class="sel-head"><b>${n} ${n === 1 ? 'task' : 'tasks'} selected</b><button class="icon-btn" data-act="ms-clear" title="Clear the selection (Esc)" aria-label="Clear the selection">${ICON.x}</button></div>
     <h4 class="dm-label">Due date for all</h4>
@@ -2644,9 +2794,11 @@ function selMenuHTML() {
       : `<input id="ms-name" class="text-input" placeholder="Name (optional)" value="${esc(state.msName || '')}" autocomplete="off" aria-label="Name for the group or the new list">
     <div class="dm-row"><button class="btn small" data-act="ms-group">Group in this list</button><button class="btn small" data-act="ms-newlist">Make a new list</button></div>`}
     ${others.length ? `<h4 class="dm-label">Move to</h4><div class="dm-row">${others.map(l => `<button class="dm-chip" data-act="ms-move" data-v="${l.id || ''}">${esc(l.name)}</button>`).join('')}</div>` : ''}
+    ${done ? `<h4 class="dm-label">${done} completed</h4><div class="dm-row"><button class="btn small" data-act="ms-restore">${ICON.back}Put ${done === 1 ? 'it' : 'them'} back</button></div>` : ''}
     <div class="dm-row sel-acts">
       <button class="btn small" data-act="ms-study">${ICON.book}Make Study</button>
       <button class="btn small" data-act="ms-done">${ICON.check}Mark done</button>
+      <button class="btn small" data-act="open-templates">Save as template</button>
       <button class="btn small danger" data-act="ms-del">${ICON.trash}Delete</button>
     </div>
   </section>`;
@@ -3233,14 +3385,23 @@ function templateMin(step) {
   const m = median(runs);
   return Math.max(1, m >= 30 ? Math.round(m / 5) * 5 : Math.round(m));
 }
-const templateTotal = x => x.steps.reduce((a, st) => a + (templateMin(st) || 0), 0);
-const templateWords = x => [`${x.steps.length} ${x.steps.length === 1 ? 'step' : 'steps'}`, templateTotal(x) ? `about ${fmtMin(templateTotal(x))}` : '', x.uses ? `used ${x.uses} ${x.uses === 1 ? 'time' : 'times'}` : ''].filter(Boolean).join(' · ');
+// A template is one task or a set of them, each plain or Study, with its subtasks or steps. Older ones are one Study task.
+const tplItems = x => x.items || [{ title: x.name, study: true, notes: '', list: x.list, steps: x.steps || [] }];
+const oneStudy = x => tplItems(x).length === 1 && tplItems(x)[0].study; // these open the New Study task sheet
+const asItems = (x, items) => { const { steps, list, ...rest } = x; return { ...rest, items }; };
+const templateTotal = x => tplItems(x).reduce((a, it) => a + (it.study ? it.steps.reduce((b, st) => b + (templateMin(st) || 0), 0) : 0), 0);
+function templateWords(x) {
+  const items = tplItems(x), it = items[0], n = it.steps.length;
+  const what = items.length > 1 ? `${items.length} tasks: ${items.map(y => y.title).join(', ')}`
+    : n ? `${n} ${it.study ? (n === 1 ? 'step' : 'steps') : (n === 1 ? 'subtask' : 'subtasks')}` : it.study ? 'Study task' : 'One task';
+  return [what, templateTotal(x) ? `about ${fmtMin(templateTotal(x))}` : '', x.uses ? `used ${x.uses} ${x.uses === 1 ? 'time' : 'times'}` : ''].filter(Boolean).join(' · ');
+}
 const findTemplate = name => templates().find(x => x.name.trim().toLowerCase() === String(name).trim().toLowerCase());
 // What a finished step teaches: the minutes it really took, or nothing if it was only ticked off.
 const realMin = st => st.done && st.actual >= 30 ? Math.max(1, Math.round(st.actual / 60)) : null;
 // Adds a finished task's times to a template, matching steps by name. New steps join; ones you dropped stay.
 function mergeTemplate(x, t) {
-  const steps = clone(x.steps);
+  const steps = clone(x.steps || []);
   for (const st of t.steps) {
     const key = st.title.trim().toLowerCase(), min = realMin(st);
     let row = steps.find(y => y.title.trim().toLowerCase() === key);
@@ -3252,33 +3413,47 @@ function mergeTemplate(x, t) {
   steps.sort((a, b) => (order.indexOf(a.title.toLowerCase()) + 1 || 999) - (order.indexOf(b.title.toLowerCase()) + 1 || 999));
   return { ...x, steps, list: !!t.list || (t.list == null && x.list) };
 }
-function saveTemplate(id) {
-  const t = state.tasks.get(id); if (!t) return;
-  const before = templates(), old = before.find(x => x.id === t.template) || findTemplate(t.title);
-  const base = old || { id: newId('tp'), name: t.title.trim(), uses: 0, list: isList(t), steps: [] };
-  // A task made from this template has already been learned from when it was finished.
-  const x = old && t.template === old.id && t.learned ? old : mergeTemplate(base, t);
+// One item of a template, from a task as it is now. A Study task's finished steps teach it their real times.
+function tplItem(t) {
+  const it = { title: t.title.trim(), study: !!t.study, notes: t.notes || '', steps: [] };
+  return t.study ? { ...it, ...mergeTemplate({ steps: [], list: null }, t), title: it.title } : { ...it, steps: t.steps.map(st => ({ title: st.title.trim(), guess: null, runs: [] })) };
+}
+const rerender = () => { render(); if (state.layer) renderLayer(); };
+// Templates from the tasks you picked. One Study task with a template of its own updates that template instead.
+function saveTemplate(ids, name) {
+  const ts = ids.map(id => state.tasks.get(id)).filter(Boolean); if (!ts.length) return;
+  const before = templates(), t = ts[0], one = ts.length === 1 && t.study;
+  const old = one ? before.find(x => x.id === t.template && oneStudy(x)) || before.find(x => oneStudy(x) && x.name.trim().toLowerCase() === t.title.trim().toLowerCase()) : null;
+  let x;
+  if (old) {
+    // A task made from this template has already been learned from when it was finished.
+    const merged = t.template === old.id && t.learned ? tplItems(old)[0] : { ...tplItems(old)[0], ...mergeTemplate({ steps: tplItems(old)[0].steps, list: tplItems(old)[0].list }, t) };
+    x = asItems({ ...old, name: name || old.name }, [merged]);
+  } else x = { id: newId('tp'), name: (name || (ts.length === 1 ? t.title : `${t.title} and ${ts.length - 1} more`)).trim().slice(0, 80), uses: 0, listId: listOf(t), items: ts.map(tplItem) };
   state.meta.templates = [...before.filter(y => y !== old), x];
-  t.template = x.id; t.learned = true; saveTask(t);
-  saveMeta(); render();
-  toast(old ? `Updated your “${x.name}” template.` : `Saved “${x.name}” as a template. Next time its steps start at the time they really took.`, 'Undo', () => { state.meta.templates = before; saveMeta(); render(); });
+  ts.forEach((y, i) => { if (y.study) { y.template = x.id; y.tplItem = i; y.learned = !!y.archived; saveTask(y); } });
+  saveMeta(); rerender();
+  toast(old ? `Updated your “${x.name}” template.` : `Saved “${x.name}” as a template.`, 'Undo', () => { state.meta.templates = before; saveMeta(); rerender(); });
 }
 // Finishing a task made from a template teaches the template, without asking.
 function learnTemplate(t) {
-  const x = t.template && templates().find(y => y.id === t.template);
-  if (!x || t.learned) return false;
-  state.meta.templates = templates().map(y => y === x ? mergeTemplate(x, t) : y);
+  const x = t.template && templates().find(y => y.id === t.template), items = x && clone(tplItems(x)), i = t.tplItem || 0;
+  if (!x || t.learned || !items[i]?.study) return false;
+  items[i] = { ...items[i], ...mergeTemplate({ steps: items[i].steps, list: items[i].list }, t), title: items[i].title };
+  state.meta.templates = templates().map(y => y === x ? asItems(x, items) : y);
   t.learned = true;
   saveMeta();
   return true;
 }
 // A new task's steps from a template: the real minutes, marked so they aren't stretched again.
 function templateDraft(x, extra = {}) {
-  return { title: x.name, due: null, plan: null, min: null, split: true, template: x.id, list: x.list,
-    steps: x.steps.map(st => { const est = templateMin(st); return { title: st.title, est, real: !!(st.runs || []).length }; }), ...extra };
+  const it = tplItems(x)[0];
+  return { title: x.name, due: null, plan: null, min: null, split: true, template: x.id, list: it.list, notes: it.notes || '',
+    steps: it.steps.map(st => { const est = templateMin(st); return { title: st.title, est, real: !!(st.runs || []).length }; }), ...extra };
 }
 function useTemplate(id, extra) {
   const x = templates().find(y => y.id === id); if (!x) return;
+  if (!oneStudy(x) && !extra) { addFromTemplate(x); return; }
   state.draft = templateDraft(x, extra);
   state.duePick = null;
   state.layer = { type: 'add' };
@@ -3288,10 +3463,33 @@ function useTemplate(id, extra) {
 function deleteTemplate(id) {
   const before = templates(), x = before.find(y => y.id === id); if (!x) return;
   state.meta.templates = before.filter(y => y !== x);
-  saveMeta(); render();
-  toast(`Deleted the “${x.name}” template.`, 'Undo', () => { state.meta.templates = before; saveMeta(); render(); });
+  saveMeta(); rerender();
+  toast(`Deleted the “${x.name}” template.`, 'Undo', () => { state.meta.templates = before; saveMeta(); rerender(); });
 }
-const templateRunsWords = x => { const n = Math.max(0, ...x.steps.map(st => (st.runs || []).length)); return n ? `Times come from the last ${n === 1 ? 'time' : `${n} times`} you did this.` : 'No timed steps yet, so these are your guesses.'; };
+const templateRunsWords = x => { const n = Math.max(0, ...tplItems(x)[0].steps.map(st => (st.runs || []).length)); return n ? `Times come from the last ${n === 1 ? 'time' : `${n} times`} you did this.` : 'No timed steps yet, so these are your guesses.'; };
+/* ----- the Templates sheet: make one from the tasks you picked, and use, rename, repeat or delete them ----- */
+function openTemplates() { state.layer = { type: 'templates' }; state.tplRepeat = null; renderLayer(true); $('#tpl-name')?.focus(); }
+function templatesSheetHTML(enter) {
+  const list = [...templates()].sort((a, b) => a.name.localeCompare(b.name)), picked = selIds().map(id => state.tasks.get(id)).filter(Boolean), n = picked.length;
+  return `${sheetOpen(enter, 'Templates')}${sheetHead('Templates')}
+    <p class="help" style="margin-top:6px">A template adds tasks again in one go: one task or a whole set, with their subtasks and steps. A Study step starts at the time it really took.</p>
+    ${n ? `<form class="tpl-new" id="tpl-form">
+      <b>Make a template from ${n === 1 ? `“${esc(picked[0].title)}”` : `the ${n} tasks you picked`}</b>
+      <div class="step-add"><input id="tpl-name" class="text-input" placeholder="${esc(n === 1 ? picked[0].title : `${picked[0].title} and ${n - 1} more`)}" autocomplete="off" aria-label="Template name"><button type="submit" class="btn primary small">Save template</button></div>
+    </form>` : '<p class="tpl-tip">To make one, pick tasks in your list (Shift-click them or drag across them), then press <b>Templates</b>.</p>'}
+    ${list.length ? `<ul class="tpl-list">${list.map(x => `<li class="tpl">
+        <div class="tpl-main"><input class="tpl-rename" data-id="${x.id}" value="${esc(x.name)}" aria-label="Template name" autocomplete="off"><small>${esc([templateWords(x), repeatWords(x.repeat)].filter(Boolean).join(' · '))}</small></div>
+        <div class="row-actions">
+          <button class="btn small" data-act="tpl-use" data-id="${x.id}" title="${oneStudy(x) ? 'Set it up in Study Mode’s New Study task sheet' : 'Add these tasks to your list'}">Use</button>
+          <button class="btn ghost small${x.repeat?.days?.length ? ' on' : ''}" data-act="tpl-repeat" data-id="${x.id}" aria-expanded="${state.tplRepeat === x.id}">${x.repeat?.days?.length ? 'Repeating' : 'Repeat'}</button>
+          <button class="icon-btn" data-act="tpl-del" data-id="${x.id}" title="Delete" aria-label="Delete the “${esc(x.name)}” template">${ICON.trash}</button>
+        </div>
+        ${state.tplRepeat === x.id ? repeatHTML(x) : ''}
+      </li>`).join('')}</ul>` : '<p class="help">No templates yet.</p>'}
+    <div class="sheet-foot"><span></span><button class="btn primary" data-act="close-layer">Done</button></div>
+  </section>`;
+}
+
 /* ----- repeating templates: Paced adds the task by itself on the days you pick ----- */
 const jsDay = i => (i + 1) % 7; // WEEK_DAYS starts on Monday; Date.getDay() starts on Sunday
 const repeatWords = r => r?.days?.length ? (r.days.length === 7 ? 'Repeats every day' : `Repeats ${[0, 1, 2, 3, 4, 5, 6].filter(i => r.days.includes(jsDay(i))).map(i => WEEK_DAYS[i]).join(', ')}`) : '';
@@ -3315,8 +3513,7 @@ function checkRepeats() {
     // The same id on every device, so two computers open on a Monday make one task, not two.
     const id = `t_rep_${x.id}_${k}`, fresh = !state.tasks.has(id);
     if (fresh) {
-      saveTask(taskFromTemplate(x, k, id));
-      if (k === today) setPlan(id, today, null);
+      tasksFromTemplate(x, k, id, x.listId || null).forEach(t => { saveTask(t); if (k === today && t.study) setPlan(t.id, today, null); });
       made.push(x.name);
     }
     state.meta.templates = templates().map(y => y.id === x.id ? { ...y, uses: (y.uses || 0) + (fresh ? 1 : 0), repeat: { ...y.repeat, last: k } } : y);
@@ -3332,8 +3529,8 @@ function toggleRepeatDay(id, day) {
   const days = x.repeat?.days || [], next = days.includes(day) ? days.filter(d => d !== day) : [...days, day].sort();
   const repeat = next.length ? { days: next, since: x.repeat?.since || addDays(dateKey(), 1), last: x.repeat?.last || null } : null;
   state.meta.templates = templates().map(y => y === x ? { ...y, repeat } : y);
-  saveMeta(); render();
-  $(`#main [data-act="tpl-day"][data-id="${id}"][data-v="${day}"]`)?.focus();
+  saveMeta(); rerender();
+  $(`#layer [data-act="tpl-day"][data-id="${id}"][data-v="${day}"]`)?.focus();
 }
 // The next day a repeating template adds its task.
 function nextRepeat(x) {
@@ -3343,53 +3540,14 @@ function nextRepeat(x) {
 }
 function repeatHTML(x) {
   return `<div class="tpl-repeat">
-    <p>Add it by itself on these days, put on that day’s timeline:</p>
+    <p>Add ${tplItems(x).length > 1 ? 'them by themselves' : 'it by itself'} on these days${tplItems(x).some(it => it.study) ? ', with Study tasks on that day’s timeline' : ''}:</p>
     <div class="chips">${[0, 1, 2, 3, 4, 5, 6].map(i => { const d = jsDay(i), on = !!x.repeat?.days?.includes(d); return `<button class="chip${on ? ' on' : ''}" data-act="tpl-day" data-id="${x.id}" data-v="${d}" aria-pressed="${on}">${WEEK_DAYS[i]}</button>`; }).join('')}</div>
     <p class="muted">${x.repeat?.days?.length ? `Next one: ${dayName(nextRepeat(x)).replace(/^T/, 't')}. Tap a day again to stop.` : 'Pick one or more days.'}</p>
     <div class="row"><button class="btn small" data-act="tpl-repeat" data-id="${x.id}">Done</button></div>
   </div>`;
 }
 
-function templatesHTML() {
-  const list = [...templates()].sort((a, b) => a.name.localeCompare(b.name));
-  if (!list.length) return '';
-  return `<h2 class="section-head">Templates</h2>
-  <p class="help" style="margin:4px 0 10px">Use one to add the task again, with each step’s minutes set to what it really took.</p>
-  <ul class="tasks templates">${list.map(x => `<li class="task">
-      <div class="task-body"><span class="task-title">${esc(x.name)}</span><span class="task-meta">${esc([templateWords(x), repeatWords(x.repeat)].filter(Boolean).join(' · '))}</span></div>
-      <div class="row-actions">
-        <button class="btn ghost small" data-act="tpl-repeat" data-id="${x.id}" aria-expanded="${state.tplRepeat === x.id}">${x.repeat?.days?.length ? 'Repeating' : 'Repeat'}</button>
-        <button class="btn ghost small" data-act="tpl-use" data-id="${x.id}">Use</button>
-        <button class="icon-btn" data-act="tpl-del" data-id="${x.id}" title="Delete" aria-label="Delete the “${esc(x.name)}” template">${ICON.trash}</button>
-      </div>
-      ${state.tplRepeat === x.id ? repeatHTML(x) : ''}
-    </li>`).join('')}</ul>
-  <h2 class="section-head done-head">Finished</h2>`;
-}
 
-function archiveHTML() {
-  const list = archivedTasks();
-  return `<div class="brand-row"><button class="btn ghost small" data-act="show-home">${ICON.back}My tasks</button></div>
-  <h1>Completed tasks</h1>
-  <p class="sub">${list.length ? 'Tasks you’ve finished' : 'Nothing here yet'}</p>
-  ${templatesHTML()}
-  ${list.length ? `<ul class="tasks done-list">${list.map(t => {
-    const took = t.steps.reduce((a, s) => a + (s.actual || 0), 0);
-    const meta = [t.completedAt ? `Finished ${fmtMonthDay(dateKey(new Date(t.completedAt)))}` : 'Finished'];
-    if (t.steps.length) meta.push(`${t.steps.length} ${t.study ? (t.steps.length === 1 ? 'step' : 'steps') : (t.steps.length === 1 ? 'subtask' : 'subtasks')}`);
-    if (t.study) meta.push('Study');
-    if (took >= 60) meta.push(`${fmtDur(took)} of work`);
-    return `<li class="task">
-      <span class="check on" aria-hidden="true"><span>${ICON.check}</span></span>
-      <div class="task-body"><span class="task-title">${esc(t.title)}</span><span class="task-meta">${meta.join(' · ')}</span></div>
-      <div class="row-actions">
-        ${t.study ? `<button class="btn ghost small" data-act="tpl-save" data-id="${t.id}" title="Keep this task, with its real times, to add again">${t.template && templates().some(x => x.id === t.template) ? 'Update template' : 'Save as template'}</button>` : ''}
-        <button class="btn ghost small" data-act="restore" data-id="${t.id}" title="Put this task back on your list">Put back</button>
-        <button class="icon-btn" data-act="purge" data-id="${t.id}" title="Delete" aria-label="Delete “${esc(t.title)}” for good">${ICON.trash}</button>
-      </div>
-    </li>`;
-  }).join('')}</ul>` : '<section class="empty"><p>Tasks you tick off move here, and so does a Study task once every step is done. You can put it back on your list, or delete it for good.</p></section>'}`;
-}
 
 function renderMini() {
   const el = $('#mini'), m = state.meta, s = m.session;
@@ -3458,7 +3616,7 @@ function renderLayer(enter) {
   el.hidden = false;
   document.body.classList.add('locked');
   setBehind();
-  el.innerHTML = '<button class="scrim" data-act="close-layer" aria-label="Close" tabindex="-1"></button>' + (L.type === 'notes' ? notesHTML(enter) : L.type === 'debug' ? debugHTML(enter) : L.type === 'schedules' ? schedulesHTML(enter) : L.type === 'hours' ? hoursHTML(enter) : L.type === 'import' ? importHTML(enter) : ['gtasks', 'gcal', 'paste'].includes(L.type) ? gtHTML(enter) : L.type === 'add' ? addHTML(enter) : L.type === 'look' ? lookHTML(enter) : L.type === 'record' ? recordHTML(rec, enter) : detailHTML(t, enter));
+  el.innerHTML = '<button class="scrim" data-act="close-layer" aria-label="Close" tabindex="-1"></button>' + (L.type === 'notes' ? notesHTML(enter) : L.type === 'debug' ? debugHTML(enter) : L.type === 'schedules' ? schedulesHTML(enter) : L.type === 'hours' ? hoursHTML(enter) : L.type === 'import' ? importHTML(enter) : ['gtasks', 'gcal', 'paste'].includes(L.type) ? gtHTML(enter) : L.type === 'add' ? addHTML(enter) : L.type === 'templates' ? templatesSheetHTML(enter) : L.type === 'look' ? lookHTML(enter) : L.type === 'record' ? recordHTML(rec, enter) : detailHTML(t, enter));
   autosizeAll(el);
   // Redrawing replaces what had focus, so it goes back to the same field, or else to the sheet itself.
   const sheet = el.querySelector('[role="dialog"]');
@@ -4076,7 +4234,7 @@ function renderDraftSteps() {
 }
 
 function addHTML(enter) {
-  const tpls = [...templates()].sort((a, b) => (b.uses || 0) - (a.uses || 0) || a.name.localeCompare(b.name)), from = tpls.find(x => x.id === state.draft.template);
+  const tpls = [...templates()].filter(oneStudy).sort((a, b) => (b.uses || 0) - (a.uses || 0) || a.name.localeCompare(b.name)), from = tpls.find(x => x.id === state.draft.template);
   return `${sheetOpen(enter, 'New Study task')}${sheetHead('New Study task')}
     ${tpls.length ? `<h3 class="label" style="margin-top:4px">Start from a template</h3>
     <div class="chips tpl-chips">${tpls.map(x => `<button type="button" class="chip${x === from ? ' on' : ''}" data-act="tpl-pick" data-id="${x.id}" aria-pressed="${x === from}">${esc(x.name)}</button>`).join('')}</div>
@@ -4850,107 +5008,6 @@ function showPip() {
   if (acts !== pipActs) { pipActs = acts; d.querySelector('.pip-acts').innerHTML = acts; } // only when they change, or a click can land on a replaced button
 }
 
-/* ----- the pop-out list: a small copy of your list in a window of its own, 2:3, which you can pin on top -----
-   Browsers keep a window above other apps only if it's a picture-in-picture window, and only a click in the window
-   asking for it can open one. So Pin, in the pop-up, opens that window from the pop-up, which has to stay open
-   behind it (minimized is fine). Unpin closes it and the list is back in the pop-up. */
-const LIST_POP_W = 320, LIST_POP_H = 480;
-const canPopList = () => window.top === window && !matchMedia('(pointer: coarse)').matches; // a phone opens a window as a tab, which helps nobody
-let listWin = null, listPin = null;
-function popList() {
-  if (listWin && !listWin.closed) { (listPin || listWin).focus(); return; }
-  const w = window.open('', 'paced-list', `popup,width=${LIST_POP_W},height=${LIST_POP_H}`);
-  if (!w) { toast('Your browser blocked the window. Allow pop-ups for Paced, then press Pop out again.'); return; }
-  listWin = w; listPin = null;
-  dressPopList(w, false);
-  w.addEventListener('pagehide', () => { if (listWin === w) { listWin = null; listPin = null; } });
-  renderPopList();
-}
-addEventListener('pagehide', () => { try { listWin?.close(); } catch (e) {} });
-function dressPopList(w, pinned) {
-  const d = w.document;
-  if (!pinned) { d.open(); d.write('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Paced</title></head><body></body></html>'); d.close(); } // starts clean, even in a window an earlier page left open
-  document.querySelectorAll('style, link[rel="stylesheet"]').forEach(n => d.head.appendChild(n.cloneNode(true)));
-  d.title = 'Paced';
-  d.body.className = 'poplist';
-  d.body.innerHTML = `<div class="pl-main" id="pl-main">
-      <header class="pl-head"><select id="pl-list" aria-label="Which list"></select><button class="icon-btn" id="pl-pin"></button></header>
-      <form class="pl-add" id="pl-add"><input id="pl-input" class="text-input" placeholder="Add a task" autocomplete="off" aria-label="Add a task"></form>
-      <div class="pl-body" id="pl-body"></div>
-      <div class="pl-run" id="pl-run" hidden></div>
-    </div>
-    <div class="pl-note" id="pl-note" hidden>${ICON.pin}<b>Your list is pinned on top</b><p>Keep this window open behind it. You can minimize it. Closing it closes the pinned list too.</p><button class="btn" data-pl="unpin">Unpin</button></div>`;
-  d.addEventListener('click', e => {
-    const b = e.target.closest('[data-pl]'); if (!b) return;
-    const { pl, id } = b.dataset;
-    if (pl === 'pin') pinList();
-    else if (pl === 'unpin') listPin?.close();
-    else if (pl === 'done') completeTask(id);
-    else if (pl === 'start') startFocus(id);
-    else if (pl === 'step-done') finishStep();
-    else if (pl === 'open') { if (state.view !== 'home') state.view = 'home'; render(); openDetail(id); window.focus(); }
-  });
-  d.addEventListener('submit', e => {
-    e.preventDefault();
-    const i = d.getElementById('pl-input');
-    if (i.value.trim()) { quickAdd(i.value, true); i.value = ''; }
-  });
-  d.addEventListener('change', e => { if (e.target.id === 'pl-list') goList(e.target.value || null); });
-}
-async function pinList() {
-  const host = listWin;
-  if (!host || listPin || !('documentPictureInPicture' in host)) return;
-  let p;
-  try { p = await host.documentPictureInPicture.requestWindow({ width: LIST_POP_W, height: LIST_POP_H }); }
-  catch (e) { return; }
-  listPin = p;
-  dressPopList(p, true);
-  p.addEventListener('pagehide', () => { if (listPin === p) { listPin = null; renderPopList(); } });
-  renderPopList();
-}
-function renderPopList() {
-  if (listWin?.closed) { listWin = null; listPin = null; }
-  if (!listWin) return;
-  const fill = (w, pinned) => {
-    const d = w.document, main = d.getElementById('pl-main'); if (!main) return;
-    if (document.documentElement.dataset.theme) d.documentElement.dataset.theme = document.documentElement.dataset.theme; else delete d.documentElement.dataset.theme;
-    const look = d.getElementById('look-vars'); if (look) look.textContent = $('#look-vars')?.textContent || '';
-    const pinnable = pinned || 'documentPictureInPicture' in listWin, pin = d.getElementById('pl-pin');
-    pin.hidden = !pinnable;
-    pin.classList.toggle('on', pinned);
-    pin.dataset.pl = pinned ? 'unpin' : 'pin';
-    pin.title = pinned ? 'Unpin' : 'Pin on top of other windows';
-    pin.setAttribute('aria-label', pin.title);
-    pin.innerHTML = ICON.pin;
-    const all = [{ id: '', name: 'My tasks' }, ...lists()];
-    d.getElementById('pl-list').innerHTML = all.map(l => `<option value="${l.id}"${(l.id || null) === state.listId ? ' selected' : ''}>${esc(l.name)}</option>`).join('');
-    const a = state.meta.session?.active, row = t => `<div class="pl-row">
-        <button class="check sm" data-pl="done" data-id="${t.id}" title="Mark as done" aria-label="Mark “${esc(t.title)}” as done"><span>${ICON.check}</span></button>
-        <button class="pl-name" data-pl="open" data-id="${t.id}"><span>${esc(t.title)}</span>${t.due || t.steps.length ? `<small>${[t.steps.length && !t.study ? `${t.steps.length - stepsLeft(t).length}/${t.steps.length}` : '', dueInfo(t)?.text || ''].filter(Boolean).join(' · ')}</small>` : ''}</button>
-        ${t.study ? (a?.taskId === t.id ? '<span class="pl-live" title="Running"></span>' : `<button class="play" data-pl="start" data-id="${t.id}" title="Start" aria-label="Start “${esc(t.title)}”">${ICON.play}</button>`) : ''}
-      </div>`;
-    let html = '', last = null;
-    for (const t of plainTasks()) {
-      const g = groupOf(t);
-      if (g && g !== last) html += `<h3 class="pl-group">${esc(g.name)}</h3>`;
-      if (!g && last) html += '<div class="pl-gap"></div>';
-      last = g;
-      html += row(t);
-    }
-    if (!html) html = '<p class="pl-empty">Nothing here. Add a task above.</p>';
-    const study = studyTasks();
-    if (study.length) html += `<h3 class="pl-sec">${ICON.book}Study</h3>${study.map(row).join('')}`;
-    d.getElementById('pl-body').innerHTML = html;
-    const c = liveClock(), run = d.getElementById('pl-run');
-    run.hidden = !c;
-    if (c) run.innerHTML = `<span class="mini-dot${c.paused || state.meta.brk ? ' still' : ''}"></span><span class="mini-title">${esc(c.label)}</span><span class="pl-clock" data-tick="pl">${fmtClock(c.left)}</span>${a ? '<button class="btn small" data-pl="step-done">Done</button>' : ''}`;
-  };
-  const host = listWin.document;
-  host.getElementById('pl-main').hidden = !!listPin;
-  host.getElementById('pl-note').hidden = !listPin;
-  fill(listPin || listWin, !!listPin);
-}
-
 /* ---------- idle: a step stops counting when you stop using the computer, and carries on when you're back ---------- */
 let lastInput = Date.now(), backWaiting = false;
 let checkIn = null; // the "Still working?" notification that's waiting for you
@@ -5122,6 +5179,7 @@ function closeLayer() {
 /* ----- notes: anything you want to keep, saved with your tasks ----- */
 // Notes are for getting a thought out of your head mid-step, so the box to type in comes first and the timer keeps going.
 function openNotes() {
+  if (state.notesDock && !state.focusOpen && !state.layer) { if (state.view !== 'home') { state.view = 'home'; render(); } const n = $('#note-new'); n?.scrollIntoView({ block: 'center' }); n?.focus(); return; }
   state.layer = { type: 'notes' };
   renderLayer(true);
   $('#note-new')?.focus();
@@ -5137,6 +5195,12 @@ function noteWhen(n) {
   const k = dateKey(new Date(n.createdAt));
   return `${k === dateKey() ? '' : fmtDayShort(k) + ', '}${fmtTime(n.createdAt)}${n.during ? ` · during ${n.during}` : ''}`;
 }
+const notesListHTML = list => list.map(n => `<li class="note">
+      <textarea class="text-input note-text" data-id="${n.id}" rows="1" aria-label="Note from ${esc(noteWhen(n))}">${esc(n.text)}</textarea>
+      <div class="note-foot"><small class="muted">${esc(noteWhen(n))}</small>
+        <span class="note-acts"><button class="link small" data-act="note-task" data-id="${n.id}">Make it a task</button>
+        <button class="icon-btn" data-act="note-del" data-id="${n.id}" title="Delete" aria-label="Delete this note">${ICON.trash}</button></span></div>
+    </li>`).join('');
 function notesHTML(enter) {
   const list = [...state.notes.values()].sort((a, b) => b.createdAt - a.createdAt);
   return `${sheetOpen(enter, 'Notes')}${sheetHead('Notes')}
@@ -5145,12 +5209,8 @@ function notesHTML(enter) {
       <textarea id="note-new" class="text-input note-input" rows="1" placeholder="Write a thought, then press Enter" aria-label="New note">${esc(state.noteDraft || '')}</textarea>
       <button type="submit" class="btn primary">Save</button>
     </form>
-    ${list.length ? `<ul class="notes">${list.map(n => `<li class="note">
-      <textarea class="text-input note-text" data-id="${n.id}" rows="1" aria-label="Note from ${esc(noteWhen(n))}">${esc(n.text)}</textarea>
-      <div class="note-foot"><small class="muted">${esc(noteWhen(n))}</small>
-        <span class="note-acts"><button class="link small" data-act="note-task" data-id="${n.id}">Make it a task</button>
-        <button class="icon-btn" data-act="note-del" data-id="${n.id}" title="Delete" aria-label="Delete this note">${ICON.trash}</button></span></div>
-    </li>`).join('')}</ul>` : '<p class="help" style="margin-top:16px">Nothing here yet. On a computer, press N anywhere in Paced to open this.</p>'}
+    ${list.length ? `<ul class="notes">${notesListHTML(list)}</ul>` : '<p class="help" style="margin-top:16px">Nothing here yet. On a computer, press N anywhere in Paced to open this.</p>'}
+    <p class="help" style="margin-top:14px">Tip: drag the Notes button above the add box on My tasks to keep your notes there.</p>
   </section>`;
 }
 /* ----- tester notes panel ----- */
@@ -5164,7 +5224,7 @@ function screenWords() {
     const ask = { timeup: 'time’s up', forgot: 'how long did you work', away: 'back from away', feel: 'how did it go', estimate: 'how long will it take', split: 'split a step', method: 'way of working', breakcheck: 'break check' }[state.ask?.type];
     return `Timer: ${ask || (a.list ? 'checklist running' : 'step running')}`;
   }
-  return state.view === 'history' ? `History (${perfNow().span})` : state.view === 'archive' ? 'Completed tasks' : state.view === 'study' ? 'Study Mode' : 'My tasks';
+  return state.view === 'history' ? `History (${perfNow().span})` : state.view === 'study' ? 'Study Mode' : 'My tasks';
 }
 function browserWords(ua = navigator.userAgent) {
   const [name, pat] = [['Edge', /Edg\/(\d+)/], ['Firefox', /Firefox\/(\d+)/], ['Chrome', /Chrome\/(\d+)/], ['Safari', /Version\/(\d+).*Safari/]].find(([, re]) => re.test(ua)) || ['Browser', /$^/];
@@ -5278,7 +5338,7 @@ function addNote(text) {
 function saveNewNote() {
   if (!addNote($('#note-new').value)) { $('#note-new').focus(); return; }
   state.noteDraft = '';
-  renderLayer();
+  if (state.layer) renderLayer(); else render();
   $('#note-new').focus();
 }
 // The first line becomes the task and any other lines become its steps, the same way Paste a list reads lines.
@@ -6030,9 +6090,11 @@ function liftSelect(x) { const at = railTime(x); return { type: 'select', from: 
 const overSide = (x, y) => { const el = $('#side'); if (!el || el.hidden) return false; const r = el.getBoundingClientRect(); return x >= r.left - 12 && x <= r.right + 12 && y >= r.top - 12 && y <= r.bottom + 12; };
 function liftMove(p, x, y) {
   const d = p.src.dataset, g = d.drag === 'group' && groups().find(z => z.id === d.id);
-  const ids = g ? plainTasks().filter(t => t.group === g.id).map(t => t.id) : state.sel.has(d.id) && state.sel.size > 1 ? selIds() : [d.id];
+  const gl = g && listOf(openTasks().find(t => t.group === g.id) || {});
+  const ids = g ? plainTasks(gl).filter(t => t.group === g.id).map(t => t.id) : state.sel.has(d.id) && state.sel.size > 1 ? selOpen() : [d.id];
   if (!ids.length) return;
-  drag = { type: 'move', ids, gid: g ? g.id : null, title: g ? g.name : ids.length > 1 ? `${ids.length} tasks` : state.tasks.get(ids[0])?.title, x, y };
+  // A long press that doesn't move picks the task instead, on a touch screen.
+  drag = { type: 'move', ids, gid: g ? g.id : null, title: g ? g.name : ids.length > 1 ? `${ids.length} tasks` : state.tasks.get(ids[0])?.title, x, y, x0: x, y0: y, touch: p.touch, pid: g ? null : d.id };
   ids.forEach(id => $(`#main .task.plain[data-id="${id}"]`)?.classList.add('moving'));
   try { document.body.setPointerCapture(p.id); } catch (e) {}
   document.body.classList.add('dragging');
@@ -6055,10 +6117,18 @@ function pageScroll() {
 }
 // Where a task would land. Over a task, it joins that task's group (or none); over a group's name, it goes just above the group.
 // A whole group lands between other groups, never inside one.
-function dropSlot(y) {
-  const list = $('#main .plain-list'); if (!list) return null;
+// The list it lands in is the one under the pointer, of those shown side by side.
+function dropSlot(x, y) {
+  const cols = [...document.querySelectorAll('#main .col')]; if (!cols.length) return null;
+  const col = cols.find(c => { const b = c.getBoundingClientRect(); return x >= b.left && x <= b.right; })
+    || cols.reduce((a, c) => { const b = c.getBoundingClientRect(), d = Math.min(Math.abs(x - b.left), Math.abs(x - b.right)); return !a || d < a.d ? { c, d } : a; }, null).c;
+  const list = col.querySelector('.plain-list'), listId = col.dataset.list || null; if (!list) return null;
+  const at = s => s && { ...s, listId, w: list.getBoundingClientRect().right };
+  return at(slotIn(list, listId, y));
+}
+function slotIn(list, listId, y) {
   const moving = new Set(drag.ids), els = [...list.querySelectorAll('.task.plain, .group-head')].filter(el => el.classList.contains('group-head') ? el.dataset.id !== drag.gid : !moving.has(el.dataset.id));
-  const vis = plainTasks().filter(t => !moving.has(t.id)), firstOf = gid => vis.find(t => t.group === gid && groupOf(t))?.id || null;
+  const vis = plainTasks(listId).filter(t => !moving.has(t.id)), firstOf = gid => vis.find(t => t.group === gid && groupOf(t))?.id || null;
   const box = list.getBoundingClientRect(), task = el => el && el.classList.contains('task') ? state.tasks.get(el.dataset.id) : null;
   const i = els.findIndex(el => { const r = el.getBoundingClientRect(); return r.top + r.height / 2 > y; });
   const next = i < 0 ? null : els[i], prev = i < 0 ? els[els.length - 1] : els[i - 1];
@@ -6081,13 +6151,43 @@ function showDropLine(slot) {
   let el = $('#drop-line');
   if (!slot || slot.y == null) { el?.remove(); return; }
   if (!el) { el = document.createElement('div'); el.id = 'drop-line'; el.className = 'drop-line'; document.body.appendChild(el); }
-  const r = $('#main .plain-list').getBoundingClientRect();
-  el.style.cssText = `top:${slot.y - 1.5}px;left:${slot.x}px;width:${r.right - slot.x}px`;
+  el.style.cssText = `top:${slot.y - 1.5}px;left:${slot.x}px;width:${slot.w - slot.x}px`;
+}
+// Where a list dragged by its name would go: beside the lists shown, on the left or the right.
+function colZone(x) {
+  const b = $('#main .board')?.getBoundingClientRect(); if (!b) return null;
+  const reach = Math.min(160, b.width / 3);
+  return x > b.right - reach ? 'right' : x < b.left + reach ? 'left' : null;
+}
+function showZone(el, rect) {
+  let z = $('#' + el);
+  if (!rect) { z?.remove(); return; }
+  if (!z) { z = document.createElement('div'); z.id = el; z.className = 'drop-zone'; document.body.appendChild(z); }
+  z.style.cssText = `left:${rect.l}px;top:${rect.t}px;width:${rect.w}px;height:${rect.h}px`;
+  z.textContent = rect.text;
+}
+// The band above the add box where Notes docks.
+function notesZone() {
+  const q = $('#main .col.main .quick-add'); if (!q) return null;
+  const b = q.getBoundingClientRect();
+  return { l: b.left, t: b.top - 64, w: b.width, h: 58, text: 'Keep Notes here' };
+}
+function liftOther(p, x, y) {
+  const d = p.src.dataset;
+  if (d.listChip !== undefined) drag = { type: 'col', listId: d.listChip || null, x, y };
+  else if (d.drag === 'notes' || d.drag === 'notesdock') drag = { type: 'notes', undock: d.drag === 'notesdock', x, y };
+  else if (d.drag === 'done') drag = { type: 'hold', id: d.id, x, y, x0: x, y0: y };
+  else return;
+  try { document.body.setPointerCapture(p.id); } catch (e) {}
+  document.body.classList.add('dragging');
+  if (p.touch) { try { navigator.vibrate && navigator.vibrate(10); } catch (e) {} }
+  dragTo(x, y);
 }
 function lift(p, x, y) {
   press = null;
   clearTimeout(p.timer);
   if (p.marquee) { liftMarquee(p, x, y); return; }
+  if (p.other) { liftOther(p, x, y); return; }
   if (p.src.dataset.drag === 'plain' || p.src.dataset.drag === 'group') { liftMove(p, x, y); return; }
   daySel = null;
   const d = p.src.dataset;
@@ -6122,6 +6222,22 @@ function edgeScroll() {
 
 function dragTo(x, y) {
   drag.x = x; drag.y = y;
+  if (drag.type === 'hold') return;
+  if (drag.type === 'col') {
+    const zone = colZone(x), b = $('#main .board').getBoundingClientRect(), name = listName(drag.listId);
+    drag.zone = zone;
+    showZone('col-zone', zone && { l: zone === 'right' ? b.right - 6 : b.left - 2, t: b.top, w: 8, h: Math.min(b.height, innerHeight - b.top), text: '' });
+    ghostShow(zone ? `Show ${name} ${zone === 'right' ? 'on the right' : 'on the left'}` : name, x, y);
+    return;
+  }
+  if (drag.type === 'notes') {
+    const z = notesZone(), on = !!z && y >= z.t - 30 && y <= z.t + z.h + 50 && x >= z.l - 40 && x <= z.l + z.w + 40;
+    drag.on = on;
+    showZone('notes-zone', z && !drag.undock ? { ...z, text: on ? 'Let go to keep Notes here' : 'Keep Notes here' } : null);
+    $('#notes-zone')?.classList.toggle('on', on);
+    ghostShow(drag.undock ? (on ? 'Notes' : 'Put Notes back in the top bar') : on ? 'Keep Notes here' : 'Notes', x, y);
+    return;
+  }
   if (drag.type === 'marquee') {
     const x0 = drag.x0 - scrollX, y0 = drag.y0 - scrollY, l = Math.min(x, x0), t = Math.min(y, y0), w = Math.abs(x - x0), h = Math.abs(y - y0);
     let m = $('#marq');
@@ -6141,7 +6257,7 @@ function dragTo(x, y) {
     $('#side')?.classList.toggle('drop', over);
     document.querySelectorAll('[data-list-chip].drop').forEach(c => { if (c !== chip) c.classList.remove('drop'); });
     chip?.classList.add('drop');
-    drag.target = over ? { side: true } : chip ? { list: chip.dataset.listChip || null } : dropSlot(y);
+    drag.target = over ? { side: true } : chip ? { list: chip.dataset.listChip || null } : dropSlot(x, y);
     showDropLine(over || chip ? null : drag.target);
     ghostShow(over ? `Make ${n === 1 ? `“${drag.title}”` : `${n} tasks`} Study` : chip ? `Move to ${listName(chip.dataset.listChip || null)}` : drag.title, x, y);
     return;
@@ -6197,15 +6313,27 @@ function endDrag(cancel) {
   document.body.classList.remove('dragging');
   skipClick = true;
   setTimeout(() => { skipClick = false; }, 60);
+  if (d.type === 'hold') { if (!cancel && Math.hypot(d.x - d.x0, d.y - d.y0) < 10) toggleSel(d.id); return; }
+  if (d.type === 'col') {
+    showZone('col-zone', null);
+    if (!cancel && d.zone) { const c = boardCols().filter(x => x !== d.listId); setCols(d.zone === 'left' ? [d.listId, ...c] : [...c, d.listId]); }
+    render(); return;
+  }
+  if (d.type === 'notes') {
+    showZone('notes-zone', null);
+    if (!cancel) { if (d.undock && !d.on) setNotesDock(false); else if (!d.undock && d.on) setNotesDock(true); else render(); }
+    return;
+  }
   if (d.type === 'marquee') { $('#marq')?.remove(); if (cancel) state.sel = d.base; paintSel(); return; }
   if (d.type === 'move') {
     $('#side')?.classList.remove('drop');
     document.querySelectorAll('[data-list-chip].drop').forEach(c => c.classList.remove('drop'));
     $('#drop-line')?.remove();
     const tg = cancel ? null : d.target;
+    if (d.touch && d.pid && !cancel && Math.hypot(d.x - d.x0, d.y - d.y0) < 10) { render(); toggleSel(d.pid); return; }
     if (tg?.side) makeStudy(d.ids);
     else if (tg && 'list' in tg) moveToList(d.ids, tg.list);
-    else if (tg) { placeIds(d.ids, tg.before, d.gid || tg.group); render(); }
+    else if (tg) { placeIds(d.ids, tg.before, d.gid || tg.group, tg.listId); render(); }
     else render();
     return;
   }
@@ -6229,7 +6357,21 @@ document.addEventListener('pointerdown', e => {
   if (daySel && (!el.closest('#day') || (daySel.kind === 'opts' && !el.closest('.day-menu, [data-act="day-opts"]')))) { daySel = null; renderDay('quiet'); }
   if (e.button || drag || state.layer || state.focusOpen) return;
   const touch = e.pointerType === 'touch';
+  // The Notes button drags onto the page, from any screen; a list's name drags beside your list.
+  const other = el.closest('[data-drag="notes"], [data-drag="notesdock"], [data-list-chip]');
+  if (other && !el.closest('.nd-head button') && (state.view === 'home' || other.dataset.drag === 'notes')) {
+    press = { id: e.pointerId, x: e.clientX, y: e.clientY, src: other, touch, now: false, other: true };
+    if (touch) press.timer = setTimeout(() => { if (press) lift(press, press.x, press.y); }, LONG_PRESS_MS);
+    return;
+  }
   if (state.view === 'home') {
+    // A completed task can only be picked: by Shift-click with a mouse, or a long press on a touch screen.
+    const doneRow = el.closest('[data-drag="done"]');
+    if (doneRow && touch && !el.closest('button.check, .task-acts')) {
+      press = { id: e.pointerId, x: e.clientX, y: e.clientY, src: doneRow, touch, now: false, other: true };
+      press.timer = setTimeout(() => { if (press) lift(press, press.x, press.y); }, LONG_PRESS_MS);
+      return;
+    }
     // A task or a group's name drags. A finger holds first, so it can still scroll.
     const row = el.closest('[data-drag="plain"], [data-drag="group"]'), busy = el.closest('.check, .task-acts, .subs, .task-ask, input, textarea, select, .group-head button');
     if (row && !busy && !e.shiftKey) {
@@ -6238,7 +6380,7 @@ document.addEventListener('pointerdown', e => {
       return;
     }
     // With a mouse, dragging across the page picks the tasks it passes over. With Shift it can start on a task, and adds to what's picked.
-    if (touch || (busy && !e.shiftKey) || el.closest('button:not(.task-body), a, label, nav, #side, #sel-dock, #topbar, #mini, #toast, .quick-add, .quick-foot')) return;
+    if (touch || (busy && !e.shiftKey) || el.closest('button:not(.task-body), a, label, nav, #side, #sel-dock, #topbar, #mini, #toast, .quick-add, .quick-foot, .notes-dock')) return;
     e.preventDefault(); // no text selection
     if (document.activeElement?.matches?.('input, textarea')) document.activeElement.blur();
     press = { id: e.pointerId, x: e.clientX, y: e.clientY, src: el, touch: false, now: false, marquee: true, shift: e.shiftKey, clear: !e.shiftKey && !row };
@@ -6320,7 +6462,6 @@ document.addEventListener('click', e => {
     case 'close-layer': closeLayer(); break;
     case 'save-new': saveNew(); break;
     case 'draft-remove': state.draft.steps.splice(+b.dataset.i, 1); renderDraftSteps(); break;
-    case 'show-archive': state.view = 'archive'; render(); window.scrollTo(0, 0); break;
     case 'show-home': state.view = 'home'; render(); window.scrollTo(0, 0); break;
     case 'show-study': state.view = 'study'; render(); window.scrollTo(0, 0); break;
     case 'side-open': state.view = 'study'; render(); window.scrollTo(0, 0); openDetail(id); break;
@@ -6339,24 +6480,33 @@ document.addEventListener('click', e => {
     }
     case 'open-record': state.layer = { type: 'record', id }; renderLayer(true); break;
     case 'open-task':
-      if (state.view === 'home' && (e.shiftKey || e.metaKey || e.ctrlKey || state.selMode)) { toggleSel(id); break; }
+      if (state.view === 'home' && (e.shiftKey || e.metaKey || e.ctrlKey)) { toggleSel(id); break; }
       if (state.sel.size) clearSel();
       openDetail(id); break;
-    case 'ms-mode': state.selMode = !state.selMode; if (!state.selMode) state.sel.clear(); render(); $('[data-act="ms-mode"]')?.focus(); break;
     case 'ms-clear': clearSel(); break;
     case 'ms-cal': state.msCal = !state.msCal; state.duePick = state.msCal ? { month: (selIds().map(x => state.tasks.get(x).due).find(Boolean) || dateKey()).slice(0, 7) } : null; paintSel(); break;
     case 'ms-nodate': setManyDue(null); break;
-    case 'ms-group': groupIds(selIds(), (state.msName || '').trim()); break;
-    case 'ms-newlist': { const name = (state.msName || '').trim(); state.msName = ''; newList(name, selIds()); break; }
-    case 'ms-ungroup': ungroup(selIds()); break;
-    case 'ms-move': moveToList(selIds(), v || null); break;
-    case 'ms-study': makeStudy(selIds()); break;
-    case 'ms-done': finishIds(selIds()); break;
+    case 'ms-group': groupIds(selOpen(), (state.msName || '').trim()); break;
+    case 'ms-newlist': { const name = (state.msName || '').trim(); state.msName = ''; newList(name, selOpen()); break; }
+    case 'ms-ungroup': ungroup(selOpen()); break;
+    case 'ms-move': moveToList(selOpen(), v || null); break;
+    case 'ms-study': makeStudy(selOpen()); break;
+    case 'ms-done': finishIds(selOpen()); break;
     case 'ms-del': deleteIds(selIds()); break;
     case 'list-go': goList(v || null); break;
     case 'list-new': newList(''); break;
     case 'list-del': deleteList(state.listId); break;
-    case 'group-ungroup': ungroup(plainTasks().filter(t => t.group === id).map(t => t.id)); break;
+    case 'ms-restore': {
+      const ts = selDone().map(x => state.tasks.get(x)), before = ts.map(clone);
+      ts.forEach(t => { t.archived = false; t.completedAt = null; saveTask(t); });
+      state.sel.clear(); render();
+      toast(`Put ${ts.length === 1 ? `“${ts[0].title}”` : `${ts.length} tasks`} back`, 'Undo', () => { before.forEach(saveTask); render(); });
+      break;
+    }
+    case 'col-close': setCols(boardCols().filter(x => (x || '') !== (v || ''))); render(); break;
+    case 'done-toggle': { const k = v || ''; if (state.doneOpen.has(k)) state.doneOpen.delete(k); else state.doneOpen.add(k); remember(DONE_KEY, JSON.stringify([...state.doneOpen])); render(); $(`[data-act="done-toggle"][data-v="${k}"]`)?.focus(); break; }
+    case 'notes-undock': setNotesDock(false); break;
+    case 'group-ungroup': ungroup(openTasks().filter(t => t.group === id && !t.study).map(t => t.id)); break;
     case 'add-steps': openDetail(id, true); break;
     case 'complete-task': completeTask(id); break;
     case 'focus-task': startFocus(id); break;
@@ -6393,7 +6543,6 @@ document.addEventListener('click', e => {
     case 'focus-min': minimizeFocus(); break;
     case 'focus-open': state.focusOpen = true; render(); break;
     case 'pop-out': popOut(); break;
-    case 'pop-list': popList(); break;
     case 'tour': closeLayer(); startTour(); break;
     case 'end-session': if (!askUnseen()) endSession(); break;
     case 'unseen-all': if (s?.active) s.active.unseen = 0; state.ask = null; endSession(); break;
@@ -6466,14 +6615,14 @@ document.addEventListener('click', e => {
     case 'note-del': deleteNote(id); break;
     case 'day-unfold': setDayOpen(true); break;
     case 'day-fold': setDayOpen(false); break;
-    case 'tpl-save': saveTemplate(id); break;
-    case 'tpl-use': useTemplate(id); break;
+    case 'open-templates': openTemplates(); break;
+    case 'tpl-use': { const x = templates().find(y => y.id === id); if (x && oneStudy(x)) { state.view = 'study'; render(); } useTemplate(id); break; }
     case 'tpl-del': deleteTemplate(id); break;
     case 'tpl-repeat': {
       const open = state.tplRepeat === id;
       state.tplRepeat = open ? null : id;
-      render();
-      $(`#main [data-act="${open ? 'tpl-repeat' : 'tpl-day'}"][data-id="${id}"]`)?.focus();
+      renderLayer();
+      $(`#layer [data-act="${open ? 'tpl-repeat' : 'tpl-day'}"][data-id="${id}"]`)?.focus();
       break;
     }
     case 'tpl-day': toggleRepeatDay(id, +v); break;
@@ -6573,6 +6722,8 @@ document.addEventListener('submit', e => {
   if (f.id === 'auth-form') submitAuth();
   else if (f.id === 'draft-add') addDraftStep();
   else if (f.id === 'quick-add') quickAdd();
+  else if (f.classList.contains('col-add')) { const i = f.querySelector('input'); if (i.value.trim()) { quickAdd(i.value, f.dataset.list || null); i.value = ''; i.focus(); } }
+  else if (f.id === 'tpl-form') saveTemplate(selIds(), $('#tpl-name').value.trim());
   else if (f.id === 'sched-form') saveSchedule($('#sched-name').value.trim());
   else if (f.id === 'note-form') saveNewNote();
   else if (f.id === 'debug-form') saveDebugNote();
@@ -6643,6 +6794,11 @@ let notesTimer = null;
 document.addEventListener('change', e => {
   const el = e.target;
   if (el.id === 'due-time') { setDueTime(el.value || null); renderDue(); return; }
+  if (el.classList.contains('tpl-rename')) {
+    const v = el.value.trim(), x = templates().find(y => y.id === el.dataset.id);
+    if (x && v) { state.meta.templates = templates().map(y => y === x ? { ...y, name: v.slice(0, 80) } : y); saveMeta(); } else if (x) el.value = x.name;
+    return;
+  }
   if (el.id === 'ms-time') { if (state.sel.size) setManyDue(null, el.value || null); return; }
   if (el.id === 'list-name') {
     const l = lists().find(x => x.id === state.listId), v = el.value.trim();
@@ -6798,7 +6954,14 @@ document.addEventListener('keydown', e => {
     const del = $('.day-menu [data-act="sel-delete"]') || $('.sel-menu [data-act="ms-del"]');
     if (del) { e.preventDefault(); del.click(); return; }
   }
-  if (e.key === 'Enter' && (el.id === 'list-name' || el.classList?.contains('group-name'))) { e.preventDefault(); el.blur(); return; }
+  // Ctrl+Z (⌘Z) undoes, Ctrl+Y or Ctrl+Shift+Z redoes. In a text box they're the box's own, for what you're typing.
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && ['z', 'y'].includes(e.key.toLowerCase()) && !el.closest?.('input, textarea, select, [contenteditable]')) {
+    e.preventDefault();
+    if (drag) return;
+    if (e.key.toLowerCase() === 'y' || e.shiftKey) Undo.redo(); else Undo.undo();
+    return;
+  }
+  if (e.key === 'Enter' && (el.id === 'list-name' || el.classList?.contains('group-name') || el.classList?.contains('tpl-rename'))) { e.preventDefault(); el.blur(); return; }
   if (e.key === 'Enter' && el.id === 'ms-name') { e.preventDefault(); groupIds(selIds(), el.value.trim()); return; }
   if (e.key === 'Escape') {
     if (drag) { endDrag(true); return; }
@@ -6815,14 +6978,15 @@ document.addEventListener('keydown', e => {
    itself for the steps about it. Steps whose part isn't on screen (no tasks yet, say) are left out. */
 const TOUR = [
   { view: 'home', at: '#quick-input', title: 'Add a task', text: 'Type a task and press Enter. End it with a day, like “dentist fri”, and add subtasks after a colon: “groceries: eggs, milk”.' },
-  { view: 'home', at: '#main .plain-list', title: 'Your list', text: 'Tick the circle when a task is done. Tap a task for its due date and time, a description and subtasks. Drag tasks to put them in any order.' },
-  { view: 'home', at: '.lists', title: 'Lists', text: 'Keep separate lists, like one for each class. Drop a task on a list’s name to move it there.' },
-  { view: 'home', at: '[data-act="ms-mode"]', title: 'Pick several at once', text: 'Shift-click tasks or drag across them (or press Select on a phone). A menu gives them one due date, groups them, or makes them a list.' },
+  { view: 'home', at: '#main .plain-list:not(.none)', title: 'Your list', text: 'Tick the circle when a task is done. Tap a task for its due date and time, a description and subtasks. Drag tasks into any order.' },
+  { view: 'home', at: '#main .plain-list:not(.none)', title: 'Pick several at once', text: 'Shift-click tasks or drag across them with the mouse (on a phone, hold one without moving). A menu gives them one due date, groups them, makes them a list or a template.' },
+  { view: 'home', at: '.lists', title: 'Lists', text: 'Keep separate lists, like one for each class. Drag a list’s name to the side of your list to see both, and drop a task on a name to move it there.' },
+  { view: 'home', at: '[data-act="open-templates"]', title: 'Templates', text: 'Save tasks you pick as a template, then add them again in one go, or have them come back on the days you choose.' },
+  { view: 'home', at: '.done-drop', title: 'Completed', text: 'Finished tasks fold away here. Open it to pick them, put them back or delete them.' },
   { view: 'home', at: '#side', title: 'Study', text: 'For the big things. Drag a task here, or press the book beside it, to break it into small timed steps.' },
-  { view: 'home', at: '[data-act="pop-list"]', title: 'Pop out', text: 'A small copy of your list in its own window. Pin it to keep it on top of your other apps.' },
-  { view: 'home', at: '[data-act="open-notes"]', title: 'Notes', text: 'Catch a thought without losing your place. Press N anywhere to write one.' },
+  { view: 'home', at: '[data-act="open-notes"]', title: 'Notes', text: 'Catch a thought without losing your place. Press N anywhere to write one, or drag this button above the add box to keep your notes on the page.' },
   { view: 'home', at: '[data-act="show-history"]', title: 'History', text: 'How your study sessions went, and when you work best.' },
-  { view: 'home', at: '[data-act="open-look"]', title: 'Settings', text: 'Colors, sounds, importing tasks, and this tour again.' },
+  { view: 'home', at: '[data-act="open-look"]', title: 'Settings', text: 'Colors, sounds, importing tasks, and this tour again. Ctrl+Z undoes anything, and Ctrl+Y redoes it.' },
   { view: 'study', at: '.mode-row', title: 'Study Mode', text: 'Everything for big tasks lives here. My tasks takes you back to your list.' },
   { view: 'study', at: '#quick-add', title: 'Add a Study task', text: 'Enter adds it by name. The Add button lets you set it up first: steps and minutes, a due date, when to work on it, or a template.' },
   { view: 'study', at: '#next', title: 'Next up', text: 'The one thing to start now. Start begins it.' },
@@ -7010,7 +7174,6 @@ function checkBreakDue(s) {
 function showClocks() {
   const m = state.meta, s = m.session, a = s && s.active, c = liveClock();
   if (c) document.querySelectorAll('[data-tick="mini"]').forEach(n => { n.textContent = fmtClock(c.left); });
-  if (c) [listWin, listPin].forEach(w => { if (w && !w.closed) w.document.querySelectorAll('[data-tick="pl"]').forEach(n => { n.textContent = fmtClock(c.left); }); });
   $('#mini').classList.toggle('over', !!(c && c.over));
   $('#mini').classList.toggle('late', !!(c && c.late));
   const title = !c ? BASE_TITLE : c.paused ? `Paused · ${c.label}` : `${fmtClock(c.left)} ${c.label}`;
@@ -7120,6 +7283,7 @@ render();
 Store.init().then(() => {
   clearStale();
   state.ready = true;
+  Undo.sync();
   render();
   checkRepeats();
   // The tour shows once, for everyone, the first time Paced opens after it was added. Settings has it again.
