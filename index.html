@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style></head><body><script src="firebase-config.js"></script>
-<script>window.PACED_BUILT = '2026-11-30 03:34 UTC';</script>
+<script>window.PACED_BUILT = '2026-11-30 04:15 UTC';</script>
 <meta charset="utf-8">
 <title>Paced</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -331,9 +331,60 @@ body.dragging .tblock, body.dragging .task, body.dragging .rail { cursor: grabbi
 .task.plain .task-title { font-size: 16px; font-weight: 500; }
 .task-note { display: inline-block; max-width: min(36ch, 100%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 .to-study { color: var(--muted); opacity: 0; transition: opacity .15s; }
-.task.plain:hover .to-study, .to-study:focus-visible { opacity: 1; }
+.task:hover .to-study, .to-study:focus-visible { opacity: 1; }
 .to-study:hover { color: var(--accent); }
 @media (hover: none) { .to-study { opacity: .6; } }
+/* Lists, groups and picking several */
+.lists { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
+.lists .chip { display: inline-flex; align-items: center; gap: 6px; }
+.lists .chip .count { padding: 2px 6px; }
+.lists .chip.on .count { background: var(--surface); }
+.lists .chip.drop { outline: 2px solid var(--accent); outline-offset: 1px; background: var(--accent-soft); }
+.add-list { color: var(--muted); }
+.add-list svg { width: 14px; height: 14px; }
+.list-name { flex: 1 1 200px; min-width: 0; margin: 0 0 0 -6px; padding: 2px 6px; border: none; border-radius: 8px; background: transparent; color: var(--ink); font: 700 22px/1.2 var(--font-display); letter-spacing: -.01em; }
+.list-name:hover { background: var(--surface-2); }
+.list-name:focus { outline: none; background: var(--surface); box-shadow: 0 0 0 2px var(--accent); }
+.title-row .btn.on { background: var(--accent-soft); color: var(--accent); }
+.plain-list.picking .task-body { cursor: pointer; }
+.task.plain.selected { background: var(--accent-soft); }
+.task.plain.moving { opacity: .4; }
+.group { list-style: none; border-bottom: 1px solid var(--line); }
+.group:last-child { border-bottom: none; }
+.group-head { display: flex; align-items: center; gap: 4px; padding: 8px 6px 2px; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.group-head .grip { width: 22px; display: grid; place-items: center; color: var(--muted); opacity: .6; }
+.group-name { flex: 1; min-width: 0; padding: 4px 6px; border: none; border-radius: 6px; background: transparent; color: var(--accent); font: 700 14px/1.3 var(--font-body); }
+.group-name:hover { background: var(--surface-2); }
+.group-name:focus { outline: none; background: var(--bg); box-shadow: 0 0 0 2px var(--accent); }
+.group-head .icon-btn { width: 32px; height: 32px; color: var(--muted); }
+.group-tasks { list-style: none; margin: 0 0 8px 18px; padding: 0; border-left: 2px solid var(--accent-soft); }
+.sel-menu { display: grid; gap: 8px; padding: 14px 16px; border-radius: var(--r); background: var(--surface); box-shadow: 0 0 0 2px var(--accent), var(--shadow); }
+.sel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sel-head b { font-size: 16px; }
+.sel-head .icon-btn { width: 30px; height: 30px; margin: -4px -6px -4px 0; }
+.sel-menu .dm-label { margin: 6px 0 -2px; }
+.sel-menu .due-row { gap: 6px; }
+.sel-menu .due-btn { padding: 8px 10px; font-size: 14px; }
+.sel-menu .text-input { font-size: 14px; }
+.sel-menu .dm-row { align-items: center; }
+.sel-menu .dm-row .muted { font-size: 13px; }
+.sel-acts { margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
+.sel-acts svg { width: 15px; height: 15px; }
+.sel-menu .cal { margin: 0; }
+#sel-slot:not(:empty) { margin-bottom: 12px; }
+.sel-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; max-height: 62vh; overflow-y: auto; padding: 8px var(--side-r) calc(10px + env(safe-area-inset-bottom, 0px)) var(--side-l); }
+.sel-dock .sel-menu { max-width: 600px; margin: 0 auto; box-shadow: 0 0 0 2px var(--accent), 0 -6px 28px rgba(20, 24, 28, .18); }
+body.has-dock .app { padding-bottom: 62vh; }
+body.has-dock .toast { bottom: calc(var(--dock-h, 0px) + 10px); }
+.sel-lines { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: 17; overflow: visible; pointer-events: none; }
+.sel-lines path { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sel-lines circle { fill: var(--accent); }
+body.locked .sel-lines { display: none; }
+#side:has(#sel-slot:not(:empty)) .side-in { min-height: 0; }
+.marq { position: fixed; z-index: 40; border: 1px solid var(--accent); border-radius: 4px; background: color-mix(in srgb, var(--accent) 12%, transparent); pointer-events: none; }
+.drop-line { position: fixed; z-index: 40; height: 3px; border-radius: 2px; background: var(--accent); pointer-events: none; }
+.drop-line::before { content: ""; position: absolute; left: -4px; top: -3px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+@media (max-width: 1039px) { body.dragging .side-sub, body.dragging .side-list, body.dragging .side-go { display: none; } }
 .subs { grid-column: 2 / -1; list-style: none; margin: -8px 0 8px -8px; padding: 0; display: grid; }
 .subtask { display: flex; align-items: center; gap: 2px; font-size: 15px; }
 .subtask .check.sm { width: 34px; height: 34px; }
@@ -755,6 +806,8 @@ body.has-mini .toast { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 <section class="next" id="next" aria-label="Next up" hidden></section>
 <aside class="day" id="day" aria-label="Today" hidden></aside>
 <aside class="side" id="side" aria-label="Study" hidden></aside>
+<div class="sel-dock" id="sel-dock" hidden></div>
+<svg class="sel-lines" id="sel-lines" aria-hidden="true"></svg>
 <div class="app"><main id="main"></main></div>
 <div class="mini" id="mini" hidden></div>
 <div class="focus" id="focus" hidden></div>
@@ -786,6 +839,7 @@ const ICON = {
   notes: '<svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5M8 12h8M8 16h5"/></svg>',
   clock: '<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
   book: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 015.5 4H11v15H5.5A1.5 1.5 0 014 17.5zM20 5.5A1.5 1.5 0 0018.5 4H13v15h5.5a1.5 1.5 0 001.5-1.5z"/></svg>',
+  bookOff: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 015.5 4H11v15H5.5A1.5 1.5 0 014 17.5zM20 5.5A1.5 1.5 0 0018.5 4H13v15h5.5a1.5 1.5 0 001.5-1.5z"/><path d="M3 3l18 18" stroke-width="2.2"/></svg>',
   gear: '<svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
 };
 
@@ -868,7 +922,7 @@ const state = {
   ready: false, tasks: new Map(), records: new Map(), notes: new Map(), meta: defaultMeta(),
   // Calendar events from the earlier version stay saved but are no longer used.
   events: new Map(),
-  view: 'home', layer: null, draft: null,
+  view: 'home', layer: null, draft: null, sel: new Set(),
   focusOpen: false, ask: null, howOpen: false, fEdit: false,
   auth: { mode: 'signin', email: '' }
 };
@@ -878,7 +932,45 @@ const openTasks = () => [...state.tasks.values()].filter(t => !t.archived).sort(
 // Two kinds of task. A plain one is a line on your list, with a due date, a description and subtasks if you like.
 // A Study task is one big enough to break into timed steps, and only those are timed and planned on Today.
 const studyTasks = () => openTasks().filter(t => t.study);
-const plainTasks = () => openTasks().filter(t => !t.study);
+// Plain tasks live in a list: My tasks, or one you made. Inside a list they keep the order you drag them into,
+// and a group's tasks sit together, where its first one is. Tasks from before have no order yet, so they follow, by due date.
+const lists = () => state.meta.lists || [];
+const groups = () => state.meta.groups || [];
+const listOf = t => t.listId && lists().some(l => l.id === t.listId) ? t.listId : null;
+const listName = id => (id && lists().find(l => l.id === id)?.name) || 'My tasks';
+const groupOf = t => (t.group && groups().find(g => g.id === t.group)) || null;
+const byOrder = (a, b) => (a.order == null) - (b.order == null) || (a.order ?? 0) - (b.order ?? 0) || byDue(a, b);
+function plainTasks(listId = state.listId) {
+  const mine = openTasks().filter(t => !t.study && listOf(t) === listId).sort(byOrder), out = [], seen = new Set();
+  for (const t of mine) {
+    const g = groupOf(t);
+    if (!g) out.push(t);
+    else if (!seen.has(g.id)) { seen.add(g.id); out.push(...mine.filter(x => groupOf(x) === g)); }
+  }
+  return out;
+}
+// A new task goes at the top of its list.
+const topOrder = (listId, n = 1) => Math.min(0, ...plainTasks(listId).filter(t => t.order != null).map(t => t.order)) - n;
+// Put tasks before another one (or at the end), in a group or none. Only the tasks that move are saved,
+// unless there's no room between their neighbors, and then the list is numbered again.
+function placeIds(ids, beforeId, groupId, listId = state.listId) {
+  const moving = ids.map(id => state.tasks.get(id)).filter(Boolean), vis = plainTasks(listId).filter(t => !ids.includes(t.id));
+  let i = beforeId ? vis.findIndex(t => t.id === beforeId) : vis.length;
+  if (i < 0) i = vis.length;
+  const seq = [...vis.slice(0, i), ...moving, ...vis.slice(i)], prev = vis[i - 1]?.order, next = vis[i]?.order, n = moving.length;
+  moving.forEach(t => { t.listId = listId; t.group = groupId || null; });
+  const room = (prev == null || next == null || next - prev > (n + 1) * 1e-6) && (prev != null || !vis[i - 1]) && (next != null || !vis[i]);
+  if (room) {
+    const lo = prev ?? (next ?? 0) - n - 1, hi = next ?? (prev ?? 0) + n + 1;
+    moving.forEach((t, k) => { t.order = lo + (hi - lo) * (k + 1) / (n + 1); saveTask(t); });
+  } else seq.forEach((t, k) => { if (t.order !== k || moving.includes(t)) { t.order = k; saveTask(t); } });
+  pruneGroups();
+}
+// A group with no tasks left in it goes.
+function pruneGroups() {
+  const used = new Set([...state.tasks.values()].map(t => t.group).filter(Boolean)), keep = groups().filter(g => used.has(g.id));
+  if (keep.length !== groups().length) { state.meta.groups = keep; saveMeta(); }
+}
 const archivedTasks = () => [...state.tasks.values()].filter(t => t.archived).sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0));
 const stepsLeft = t => t.steps.filter(s => !s.done);
 // A task of quick steps runs as one checklist: one timer for all of it, and you tick steps off as you go, with no
@@ -1629,6 +1721,7 @@ function render() {
   renderFocus();
   renderDay();
   renderSide();
+  paintSel();
   showPip();
   paintClock();
   leaveFocus();
@@ -1997,7 +2090,8 @@ function gtAdd() {
   if (state.gt.type === 'gcal') { useCalendars(); return; }
   const g = state.gt, added = gtAdded(), now = Date.now(), fromGoogle = g.type === 'gtasks';
   const picks = g.lists.flatMap(l => l.tasks).filter(t => g.picked.has(t.id) && !added.has(t.id));
-  const made = picks.map((p, i) => ({
+  const top = topOrder(state.listId, picks.length + 1);
+  const made = picks.map((p, i) => ({ listId: state.listId, order: top + i,
     id: newId('t'), title: p.title, due: p.due, notes: p.notes || '', study: false, createdAt: now + i, archived: false, completedAt: null, ...(fromGoogle ? { googleTaskId: p.id } : {}),
     steps: p.subs.map(title => ({ id: newId('s'), title, est: null, done: false, actual: null, doneAt: null }))
   }));
@@ -2235,7 +2329,8 @@ function quickAdd() {
   if (x) { quickFromTemplate(x, q.due); return; }
   const step = (title, est) => ({ id: newId('s'), title, est: est || null, done: false, actual: null, doneAt: null });
   const study = quickStudy(p, q);
-  const t = { id: newId('t'), title: q.title, due: q.due, notes: '', study, createdAt: Date.now(), archived: false, completedAt: null,
+  const listId = state.view === 'home' ? state.listId : null;
+  const t = { id: newId('t'), title: q.title, due: q.due, notes: '', study, listId, order: topOrder(listId), createdAt: Date.now(), archived: false, completedAt: null,
     steps: p ? p.steps.map(y => step(y.title, study ? y.min : null)) : study ? [step(q.title, q.min)] : [] };
   saveTask(t);
   state.quick = '';
@@ -2270,23 +2365,54 @@ function homeSub(list) {
   return `${list.length} ${list.length === 1 ? 'task' : 'tasks'}${left ? ` · about ${fmtMin(left)} of work` : ''}`;
 }
 // My tasks: a plain list, like a page of notes. Each task is a circle, its name and a grey line, with its subtasks under it.
+const LIST_KEY = 'paced:list'; // which list you're on is for each device
+try { state.listId = localStorage.getItem(LIST_KEY) || null; } catch (e) { state.listId = null; }
 function homeHTML() {
-  const list = plainTasks(), done = archivedTasks().length;
+  if (state.listId && !lists().some(l => l.id === state.listId)) state.listId = null;
+  const cur = state.listId, list = plainTasks(), done = archivedTasks().length;
   const doneLink = done ? `<button class="done-row" data-act="show-archive"><span>Completed (${done})</span>${ICON.back}</button>` : '';
-  return `<div class="title-row"><h1>My tasks</h1></div>
+  return `<div class="title-row">${cur ? `<input id="list-name" class="list-name" value="${esc(listName(cur))}" aria-label="List name" autocomplete="off">` : '<h1>My tasks</h1>'}
+    <div class="row-actions">${list.length ? `<button class="btn ghost small${state.selMode ? ' on' : ''}" data-act="ms-mode" aria-pressed="${!!state.selMode}" title="Tap tasks to select them. With a mouse, Shift-click or drag across them">${state.selMode ? 'Done' : 'Select'}</button>` : ''}
+    ${cur ? '<button class="btn ghost small" data-act="list-del">Delete list</button>' : ''}</div></div>
+  ${listsNavHTML()}
   ${quickHTML(false)}
-  ${list.length ? `<ul class="tasks plain-list">${list.map(plainHTML).join('')}</ul>` : `
+  ${list.length ? `<ul class="tasks plain-list${state.selMode ? ' picking' : ''}">${listHTML(list)}</ul>` : `
   <section class="empty">
-    <h2>${studyTasks().length ? 'Nothing else on your list' : 'Nothing to do yet'}</h2>
+    <h2>${cur ? 'This list is empty' : studyTasks().length ? 'Nothing else on your list' : 'Nothing to do yet'}</h2>
     <ol class="how-list">
       <li>Type a task in the box above and press Enter. End it with a day, like “call the dentist fri”.</li>
-      <li>Tap a task to give it a due date, a time, or a description with subtasks.</li>
+      <li>Tap a task to give it a due date, a time, or a description with subtasks. Drag tasks to put them in any order.</li>
+      <li>Shift-click or drag across tasks to select several: give them one due date, group them, or make them a list of their own.</li>
       <li>Something big? Drag it onto <b>Study</b>, or tap ${ICON.book} beside it, to break it into small timed steps.</li>
     </ol>
-    <div class="row"><button class="btn ghost" data-act="open-import">Import tasks from elsewhere</button></div>
+    ${cur ? '' : '<div class="row"><button class="btn ghost" data-act="open-import">Import tasks from elsewhere</button></div>'}
   </section>`}
   ${doneLink}
   ${savedLine()}`;
+}
+function listsNavHTML() {
+  const all = [{ id: null, name: 'My tasks' }, ...lists()];
+  return `<nav class="lists" aria-label="Your lists">${all.map(l => `<button class="chip${l.id === state.listId ? ' on' : ''}" data-act="list-go" data-v="${l.id || ''}" data-list-chip="${l.id || ''}"${l.id === state.listId ? ' aria-current="page"' : ''}>${esc(l.name)}<span class="count">${plainTasks(l.id).length}</span></button>`).join('')}
+    <button class="chip add-list" data-act="list-new">${ICON.plus}New list</button></nav>`;
+}
+// The rows, with each group's tasks under its name.
+function listHTML(list) {
+  let html = '', i = 0;
+  while (i < list.length) {
+    const g = groupOf(list[i]);
+    if (!g) { html += plainHTML(list[i++]); continue; }
+    const items = [];
+    while (i < list.length && groupOf(list[i]) === g) items.push(list[i++]);
+    html += `<li class="group" data-group="${g.id}">
+      <div class="group-head" data-drag="group" data-id="${g.id}" title="Drag to move the whole group">
+        <span class="grip" aria-hidden="true">${ICON.grip}</span>
+        <input class="group-name" data-group="${g.id}" value="${esc(g.name)}" aria-label="Group name" autocomplete="off">
+        <span class="count">${items.length}</span>
+        <button class="icon-btn" data-act="group-ungroup" data-id="${g.id}" title="Ungroup" aria-label="Ungroup “${esc(g.name)}”">${ICON.x}</button>
+      </div>
+      <ul class="group-tasks">${items.map(plainHTML).join('')}</ul></li>`;
+  }
+  return html;
 }
 // The grey line under a plain task: the start of its description, how many subtasks are done, and when it's due.
 function plainLine(t) {
@@ -2298,7 +2424,7 @@ function plainLine(t) {
 }
 function plainHTML(t) {
   const due = dueInfo(t), line = plainLine(t);
-  return `<li class="task plain" data-drag="plain" data-id="${t.id}" title="Drag onto Study to break it into steps">
+  return `<li class="task plain${state.sel.has(t.id) ? ' selected' : ''}" data-drag="plain" data-id="${t.id}">
     <button class="check" data-act="complete-task" data-id="${t.id}" title="Mark as done" aria-label="Mark “${esc(t.title)}” as done"><span>${ICON.check}</span></button>
     <button class="task-body" data-act="open-task" data-id="${t.id}">
       <span class="task-title">${esc(t.title)}</span>
@@ -2338,7 +2464,7 @@ function studyHTML() {
 /* ----- the Study sidebar: beside My tasks on a wide screen, and a card above it on a phone ----- */
 function sideHTML() {
   const list = studyTasks(), a = state.meta.session?.active;
-  return `<div class="side-in">
+  return `<div id="sel-slot"></div><div class="side-in">
     <div class="side-head">${ICON.book}<h2>Study</h2>${list.length ? `<span class="count">${list.length}</span>` : ''}</div>
     <p class="side-sub">${list.length ? homeSub(list) : 'For big tasks you break into small, timed steps.'}</p>
     ${list.length ? `<ul class="side-list">${list.map(t => `<li><button class="side-task" data-act="side-open" data-id="${t.id}">
@@ -2353,6 +2479,155 @@ function renderSide() {
   document.body.classList.toggle('side-on', show);
   el.innerHTML = show ? sideHTML() : '';
 }
+function goList(id) {
+  state.listId = id || null;
+  try { localStorage.setItem(LIST_KEY, id || ''); } catch (e) {}
+  state.sel.clear(); state.selMode = false;
+  render(); window.scrollTo(0, 0);
+}
+function newList(name, ids) {
+  const l = { id: newId('l'), name: name || 'New list' };
+  state.meta.lists = [...lists(), l]; saveMeta();
+  if (ids?.length) moveToList(ids, l.id, true);
+  goList(l.id);
+  if (!name) { const el = $('#list-name'); el?.focus(); el?.select(); }
+}
+function moveToList(ids, listId, quiet) {
+  const ts = ids.map(id => state.tasks.get(id)).filter(Boolean), before = ts.map(clone);
+  let o = topOrder(listId, ts.length + 1);
+  ts.forEach(t => { t.listId = listId; t.group = null; t.order = o++; saveTask(t); });
+  pruneGroups(); state.sel.clear(); render();
+  if (!quiet) toast(`Moved ${ts.length === 1 ? `“${ts[0].title}”` : `${ts.length} tasks`} to ${listName(listId)}`, 'Undo', () => { before.forEach(saveTask); render(); });
+}
+// Deleting a list keeps its tasks: they go back to My tasks.
+function deleteList(id) {
+  const l = lists().find(x => x.id === id); if (!l) return;
+  const ts = [...state.tasks.values()].filter(t => t.listId === id), before = ts.map(clone), was = lists();
+  ts.forEach(t => { t.listId = null; saveTask(t); });
+  state.meta.lists = was.filter(x => x !== l); saveMeta();
+  goList(null);
+  toast(`Deleted “${l.name}”. Its tasks are on My tasks.`, 'Undo', () => { state.meta.lists = was; saveMeta(); before.forEach(saveTask); goList(id); });
+}
+function groupIds(ids, name) {
+  const vis = plainTasks(), first = vis.findIndex(t => ids.includes(t.id)), before = ids.map(id => clone(state.tasks.get(id))), was = groups();
+  const g = { id: newId('g'), name: name || 'Group' };
+  state.meta.groups = [...was, g]; saveMeta();
+  const order = vis.filter(t => ids.includes(t.id)).map(t => t.id); // as they were on screen
+  placeIds(order, vis.slice(first).find(t => !ids.includes(t.id))?.id || null, g.id);
+  state.sel.clear(); state.msName = ''; render();
+  if (!name) { const el = $(`.group-name[data-group="${g.id}"]`); el?.focus(); el?.select(); }
+  toast(`Grouped ${ids.length} tasks`, 'Undo', () => { before.forEach(saveTask); state.meta.groups = was; saveMeta(); render(); });
+}
+function ungroup(ids) {
+  const ts = ids.map(id => state.tasks.get(id)).filter(Boolean), before = ts.map(clone), was = groups();
+  ts.forEach(t => { t.group = null; saveTask(t); });
+  pruneGroups(); state.sel.clear(); render();
+  toast(`Ungrouped ${ts.length === 1 ? 'a task' : `${ts.length} tasks`}`, 'Undo', () => { state.meta.groups = was; saveMeta(); before.forEach(saveTask); render(); });
+}
+function makeStudy(ids) {
+  if (ids.length === 1) { setStudy(ids[0], true); return; }
+  const ts = ids.map(id => state.tasks.get(id)).filter(t => t && !t.study), before = ts.map(clone);
+  ts.forEach(t => { t.study = true; if (!t.steps.length) t.steps = [{ id: newId('s'), title: t.title, est: null, done: false, actual: null, doneAt: null }]; saveTask(t); });
+  state.sel.clear(); render();
+  toast(`${ts.length} tasks are Study tasks now`, 'Open Study Mode', () => { state.view = 'study'; render(); window.scrollTo(0, 0); });
+}
+function finishIds(ids) {
+  const ts = ids.map(id => state.tasks.get(id)).filter(Boolean), before = ts.map(clone), now = Date.now();
+  ts.forEach(t => { t.steps.forEach(s => { if (!s.done) { s.done = true; s.doneAt = now; } }); t.archived = true; t.completedAt = now; saveTask(t); });
+  state.sel.clear(); render();
+  toast(`Nice! ${ts.length} tasks done and moved to Completed tasks.`, 'Undo', () => { before.forEach(saveTask); render(); });
+}
+function deleteIds(ids) {
+  const ts = ids.map(id => state.tasks.get(id)).filter(Boolean), before = ts.map(clone);
+  ts.forEach(t => removeTask(t.id));
+  state.sel.clear(); render();
+  toast(`Deleted ${ts.length} tasks`, 'Undo', () => { before.forEach(saveTask); render(); });
+}
+function setManyDue(k, time) {
+  const ts = selIds().map(id => state.tasks.get(id)), before = ts.map(clone);
+  ts.forEach(t => {
+    if (time !== undefined) { if (time && !t.due) t.due = dateKey(); t.dueTime = time || null; }
+    else { t.due = k; if (!k) t.dueTime = null; }
+    saveTask(t);
+  });
+  state.duePick = null; state.msCal = false;
+  render();
+  const what = time !== undefined ? (time ? `due at ${clockAt(hhmmMin(time))}` : 'without a due time') : k ? `due ${fmtFullDay(k)}` : 'without a due date';
+  toast(`${ts.length} tasks ${what}`, 'Undo', () => { before.forEach(saveTask); render(); });
+}
+
+/* ----- picking several tasks: Shift-click, drag across them, or Select. Lines join them to one menu ----- */
+const selIds = () => plainTasks().map(t => t.id).filter(id => state.sel.has(id)); // in the order they're shown
+function toggleSel(id) {
+  if (state.sel.has(id)) state.sel.delete(id); else state.sel.add(id);
+  if (!state.sel.size) { state.duePick = null; state.msCal = false; }
+  paintSel();
+}
+function clearSel() { state.sel.clear(); state.duePick = null; state.msCal = false; paintSel(); }
+function selMenuHTML() {
+  const ts = selIds().map(id => state.tasks.get(id)), n = ts.length;
+  const same = f => ts.every(t => t[f] === ts[0][f]) ? ts[0][f] : null;
+  const due = same('due'), time = same('dueTime'), g = ts.every(t => groupOf(t)) && same('group');
+  const others = [{ id: null, name: 'My tasks' }, ...lists()].filter(l => l.id !== state.listId);
+  return `<section class="sel-menu" aria-label="${n} selected">
+    <div class="sel-head"><b>${n} ${n === 1 ? 'task' : 'tasks'} selected</b><button class="icon-btn" data-act="ms-clear" title="Clear the selection (Esc)" aria-label="Clear the selection">${ICON.x}</button></div>
+    <h4 class="dm-label">Due date for all</h4>
+    <div class="due-row">
+      <button type="button" class="text-input due-btn${due ? '' : ' none'}" data-act="ms-cal" aria-expanded="${!!state.msCal}">${ICON.calendar}${due ? esc(fmtFullDay(due)) : ts.some(t => t.due) ? 'Different dates' : 'Pick a date'}</button>
+      <span class="due-time"><input type="time" id="ms-time" class="text-input" value="${time || ''}" aria-label="Due time for all"></span>
+      ${ts.some(t => t.due) ? `<button type="button" class="icon-btn field-x" data-act="ms-nodate" title="Remove the due dates" aria-label="Remove the due dates">${ICON.x}</button>` : ''}
+    </div>
+    ${state.msCal && state.duePick ? calHTML(due) : ''}
+    <h4 class="dm-label">Group</h4>
+    ${g ? `<div class="dm-row"><span class="muted">In “${esc(groupOf(ts[0]).name)}”</span><button class="btn small" data-act="ms-ungroup">Ungroup</button></div>`
+      : `<input id="ms-name" class="text-input" placeholder="Name (optional)" value="${esc(state.msName || '')}" autocomplete="off" aria-label="Name for the group or the new list">
+    <div class="dm-row"><button class="btn small" data-act="ms-group">Group in this list</button><button class="btn small" data-act="ms-newlist">Make a new list</button></div>`}
+    ${others.length ? `<h4 class="dm-label">Move to</h4><div class="dm-row">${others.map(l => `<button class="dm-chip" data-act="ms-move" data-v="${l.id || ''}">${esc(l.name)}</button>`).join('')}</div>` : ''}
+    <div class="dm-row sel-acts">
+      <button class="btn small" data-act="ms-study">${ICON.book}Make Study</button>
+      <button class="btn small" data-act="ms-done">${ICON.check}Mark done</button>
+      <button class="btn small danger" data-act="ms-del">${ICON.trash}Delete</button>
+    </div>
+  </section>`;
+}
+// The menu sits at the top of the Study sidebar on a wide screen, and at the bottom of the screen on a phone.
+function paintSel() {
+  const on = state.view === 'home' && state.ready && !state.focusOpen;
+  const rows = on ? [...document.querySelectorAll('#main .task.plain')] : [], here = new Set(rows.map(r => r.dataset.id));
+  for (const id of state.sel) if (!here.has(id)) state.sel.delete(id); // only what's on screen stays picked
+  rows.forEach(r => r.classList.toggle('selected', state.sel.has(r.dataset.id)));
+  const wide = matchMedia('(min-width: 1040px)').matches, slot = $('#sel-slot'), dock = $('#sel-dock'), show = state.sel.size > 0;
+  const box = wide ? slot : dock, other = wide ? dock : slot;
+  if (other) other.innerHTML = '';
+  dock.hidden = wide || !show;
+  const ae = document.activeElement;
+  if (box && !(box.contains(ae) && ae.matches('input'))) box.innerHTML = show ? selMenuHTML() : ''; // don't take away what you're typing
+  document.body.classList.toggle('has-dock', show && !wide);
+  if (show && !wide) document.body.style.setProperty('--dock-h', dock.offsetHeight + 'px');
+  drawSelLines();
+}
+// A line from each picked task, joined into one, going into the menu.
+function drawSelLines() {
+  const svg = $('#sel-lines'), menu = $('#sel-slot .sel-menu') || $('#sel-dock:not([hidden]) .sel-menu');
+  const rows = [...document.querySelectorAll('#main .task.plain.selected')];
+  if (!menu || !rows.length) { svg.innerHTML = ''; return; }
+  const m = menu.getBoundingClientRect(), rs = rows.map(x => x.getBoundingClientRect()), right = Math.max(...rs.map(x => x.right));
+  const ys = rs.map(x => Math.round(x.top + Math.min(x.height / 2, 24)) + .5);
+  let d = '';
+  if (m.left > right + 20) {
+    const ay = Math.round(m.top + 26) + .5, tx = Math.round(right + (m.left - right) / 2) + .5;
+    ys.forEach(y => { d += `M${right} ${y}H${tx}`; });
+    d += `M${tx} ${Math.min(...ys, ay)}V${Math.max(...ys, ay)}M${tx} ${ay}H${m.left}`;
+  } else {
+    const tx = Math.min(right + 8, innerWidth - 4) + .5;
+    ys.forEach(y => { d += `M${right} ${y}H${tx}`; });
+    d += `M${tx} ${Math.min(...ys)}V${m.top}`;
+  }
+  svg.innerHTML = `<path d="${d}"/>${ys.map(y => `<circle cx="${right}" cy="${y}" r="3.5"/>`).join('')}`;
+}
+addEventListener('scroll', () => requestAnimationFrame(drawSelLines), { passive: true });
+addEventListener('resize', () => paintSel());
+
 // Marking a task Study gives it a step of its own if it has none, so Start works. Back to plain, it comes off your timeline.
 function setStudy(id, on) {
   const t = state.tasks.get(id); if (!t || t.study === on) return;
@@ -2862,7 +3137,7 @@ function taskHTML(t, lay) {
       <span class="task-title">${esc(t.title)}</span>
       <span class="task-meta">${live ? '<span class="live-word">Working on this now</span> · ' : ''}${taskLine(t, lay)}</span>
     </button>
-    <div class="task-acts">${action}</div>
+    <div class="task-acts">${live ? '' : `<button class="icon-btn to-study" data-act="make-plain" data-id="${t.id}" title="Not a Study task: put it back on My tasks" aria-label="Put “${esc(t.title)}” back on My tasks">${ICON.bookOff}</button>`}${action}</div>
     ${due?.past ? `<div class="task-ask"><span>${esc(due.text)}</span><button class="link" data-act="due-today" data-id="${t.id}">Move to today</button></div>` : ''}
   </li>`;
 }
@@ -3104,7 +3379,7 @@ let focusOpener = null, focusBack = null; // the same for the timer screen, and 
 const focusKey = x => { const d = x?.dataset; return !x || x === document.body ? null : x.id ? '#' + CSS.escape(x.id) : d?.act ? `[data-act="${CSS.escape(d.act)}"]${d.v != null ? `[data-v="${CSS.escape(d.v)}"]` : ''}${d.id ? `[data-id="${CSS.escape(d.id)}"]` : ''}` : null; };
 function setBehind() {
   const sheet = !!state.layer, covered = sheet || (state.focusOpen && state.ready);
-  ['#topbar', '#next', '#day', '#side', '.app', '#mini'].forEach(q => { const x = $(q); if (x) x.inert = covered; });
+  ['#topbar', '#next', '#day', '#side', '#sel-dock', '.app', '#mini'].forEach(q => { const x = $(q); if (x) x.inert = covered; });
   $('#focus').inert = sheet;
 }
 function renderLayer(enter) {
@@ -3257,6 +3532,7 @@ function setPlanDay(k) {
 }
 // Only the picker redraws, so the sheet keeps its place and anything half-typed.
 function renderDue(focus) {
+  if (!state.layer) { paintSel(); $(focus)?.focus(); return; }
   const el = $('#due-field'), plan = $('#plan-field');
   if (el) el.innerHTML = dueFieldHTML(); else renderLayer(); // the schedules sheet uses this calendar too
   if (plan) plan.innerHTML = planFieldHTML();
@@ -3264,6 +3540,7 @@ function renderDue(focus) {
   $(focus)?.focus();
 }
 function setDue(k) {
+  if (!state.layer) { if (state.sel.size) setManyDue(k); return; } // the menu for selected tasks
   const L = state.layer, t = L.type === 'detail' && state.tasks.get(L.id);
   if (L.type === 'schedules') { loadSchedule(state.schedLoad, k); return; }
   if (state.duePick?.plan) { setPlanDay(k); return; }
@@ -5581,20 +5858,70 @@ function liftSize(y) { return { type: 'size', h: railH, from: y, preview: null }
 function liftEdge(i, side) { return { type: 'hours', list: clone(dayPlan().windows), i, side, preview: null }; }
 function liftSelect(x) { const at = railTime(x); return { type: 'select', from: at, to: at, preview: null }; }
 
-// A plain task dragged onto the Study sidebar becomes a Study task.
+// On My tasks a task (or the tasks you picked, or a whole group) drags to a new place in the list,
+// onto a list's name to move it there, or onto the Study sidebar.
 const overSide = (x, y) => { const el = $('#side'); if (!el || el.hidden) return false; const r = el.getBoundingClientRect(); return x >= r.left - 12 && x <= r.right + 12 && y >= r.top - 12 && y <= r.bottom + 12; };
-function liftPlain(p, x, y) {
-  const t = state.tasks.get(p.src.dataset.id); if (!t) return;
-  drag = { type: 'study', id: t.id, title: t.title, x, y };
+function liftMove(p, x, y) {
+  const d = p.src.dataset, g = d.drag === 'group' && groups().find(z => z.id === d.id);
+  const ids = g ? plainTasks().filter(t => t.group === g.id).map(t => t.id) : state.sel.has(d.id) && state.sel.size > 1 ? selIds() : [d.id];
+  if (!ids.length) return;
+  drag = { type: 'move', ids, gid: g ? g.id : null, title: g ? g.name : ids.length > 1 ? `${ids.length} tasks` : state.tasks.get(ids[0])?.title, x, y };
+  ids.forEach(id => $(`#main .task.plain[data-id="${id}"]`)?.classList.add('moving'));
   try { document.body.setPointerCapture(p.id); } catch (e) {}
   document.body.classList.add('dragging');
   if (p.touch) { try { navigator.vibrate && navigator.vibrate(10); } catch (e) {} }
   dragTo(x, y);
+  requestAnimationFrame(pageScroll);
+}
+function liftMarquee(p, x, y) {
+  drag = { type: 'marquee', x0: p.x + scrollX, y0: p.y + scrollY, base: p.shift ? new Set(state.sel) : new Set(), x, y };
+  document.body.classList.add('dragging');
+  dragTo(x, y);
+  requestAnimationFrame(pageScroll);
+}
+// Near the top or bottom of the window the page scrolls, so a long list can be crossed.
+function pageScroll() {
+  if (!drag || (drag.type !== 'move' && drag.type !== 'marquee')) return;
+  const edge = 64, y = drag.y, dy = y < edge ? -(edge - y) / 4 : y > innerHeight - edge ? (y - innerHeight + edge) / 4 : 0;
+  if (dy) { scrollBy(0, dy); dragTo(drag.x, drag.y); }
+  requestAnimationFrame(pageScroll);
+}
+// Where a task would land. Over a task, it joins that task's group (or none); over a group's name, it goes just above the group.
+// A whole group lands between other groups, never inside one.
+function dropSlot(y) {
+  const list = $('#main .plain-list'); if (!list) return null;
+  const moving = new Set(drag.ids), els = [...list.querySelectorAll('.task.plain, .group-head')].filter(el => el.classList.contains('group-head') ? el.dataset.id !== drag.gid : !moving.has(el.dataset.id));
+  const vis = plainTasks().filter(t => !moving.has(t.id)), firstOf = gid => vis.find(t => t.group === gid && groupOf(t))?.id || null;
+  const box = list.getBoundingClientRect(), task = el => el && el.classList.contains('task') ? state.tasks.get(el.dataset.id) : null;
+  const i = els.findIndex(el => { const r = el.getBoundingClientRect(); return r.top + r.height / 2 > y; });
+  const next = i < 0 ? null : els[i], prev = i < 0 ? els[els.length - 1] : els[i - 1];
+  const lineY = next ? next.getBoundingClientRect().top : prev ? prev.getBoundingClientRect().bottom : box.top;
+  if (!next) return { before: null, group: null, y: lineY, x: box.left };
+  if (next.classList.contains('group-head')) return { before: firstOf(next.dataset.id), group: null, y: lineY, x: box.left };
+  const nt = task(next), pt = task(prev), ng = groupOf(nt)?.id || null;
+  if (drag.gid) {
+    // Inside another group: go after the whole of it.
+    if (!ng || firstOf(ng) === nt.id) return { before: nt.id, group: drag.gid, y: lineY, x: box.left };
+    const at = vis.findIndex(t => t.id === nt.id), after = vis.slice(at).find(t => t.group !== ng || !groupOf(t));
+    const afterEl = after && list.querySelector(`.task.plain[data-id="${after.id}"]`), gEl = list.querySelector(`.group[data-group="${ng}"]`);
+    const ly = gEl ? gEl.getBoundingClientRect().bottom : lineY;
+    return { before: after ? (afterEl && groupOf(after) ? firstOf(after.group) : after.id) : null, group: drag.gid, y: afterEl ? Math.min(ly, afterEl.getBoundingClientRect().top) : ly, x: box.left };
+  }
+  const overPrev = pt && y < prev.getBoundingClientRect().bottom, group = overPrev ? groupOf(pt)?.id || null : ng;
+  return { before: nt.id, group, y: lineY, x: group ? next.getBoundingClientRect().left + 14 : box.left };
+}
+function showDropLine(slot) {
+  let el = $('#drop-line');
+  if (!slot || slot.y == null) { el?.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'drop-line'; el.className = 'drop-line'; document.body.appendChild(el); }
+  const r = $('#main .plain-list').getBoundingClientRect();
+  el.style.cssText = `top:${slot.y - 1.5}px;left:${slot.x}px;width:${r.right - slot.x}px`;
 }
 function lift(p, x, y) {
   press = null;
   clearTimeout(p.timer);
-  if (p.src.dataset.drag === 'plain') { liftPlain(p, x, y); return; }
+  if (p.marquee) { liftMarquee(p, x, y); return; }
+  if (p.src.dataset.drag === 'plain' || p.src.dataset.drag === 'group') { liftMove(p, x, y); return; }
   daySel = null;
   const d = p.src.dataset;
   if (!dayOpen && d.drag) { dayOpen = true; renderDay('quiet'); } // stays open after, until you fold it
@@ -5628,10 +5955,28 @@ function edgeScroll() {
 
 function dragTo(x, y) {
   drag.x = x; drag.y = y;
-  if (drag.type === 'study') {
-    const over = overSide(x, y);
+  if (drag.type === 'marquee') {
+    const x0 = drag.x0 - scrollX, y0 = drag.y0 - scrollY, l = Math.min(x, x0), t = Math.min(y, y0), w = Math.abs(x - x0), h = Math.abs(y - y0);
+    let m = $('#marq');
+    if (!m) { m = document.createElement('div'); m.id = 'marq'; m.className = 'marq'; document.body.appendChild(m); }
+    m.style.cssText = `left:${l}px;top:${t}px;width:${w}px;height:${h}px`;
+    state.sel = new Set(drag.base);
+    document.querySelectorAll('#main .task.plain').forEach(row => {
+      const r = row.getBoundingClientRect();
+      if (r.right > l && r.left < l + w && r.bottom > t && r.top < t + h) state.sel.add(row.dataset.id);
+    });
+    paintSel();
+    return;
+  }
+  if (drag.type === 'move') {
+    const over = overSide(x, y), hit = !over && document.elementFromPoint(x, y)?.closest?.('[data-list-chip]');
+    const chip = hit && (hit.dataset.listChip || null) !== state.listId ? hit : null, n = drag.ids.length;
     $('#side')?.classList.toggle('drop', over);
-    ghostShow(over ? `Make “${drag.title}” a Study task` : drag.title, x, y);
+    document.querySelectorAll('[data-list-chip].drop').forEach(c => { if (c !== chip) c.classList.remove('drop'); });
+    chip?.classList.add('drop');
+    drag.target = over ? { side: true } : chip ? { list: chip.dataset.listChip || null } : dropSlot(y);
+    showDropLine(over || chip ? null : drag.target);
+    ghostShow(over ? `Make ${n === 1 ? `“${drag.title}”` : `${n} tasks`} Study` : chip ? `Move to ${listName(chip.dataset.listChip || null)}` : drag.title, x, y);
     return;
   }
   if (!$('#rail')) return;
@@ -5685,7 +6030,18 @@ function endDrag(cancel) {
   document.body.classList.remove('dragging');
   skipClick = true;
   setTimeout(() => { skipClick = false; }, 60);
-  if (d.type === 'study') { $('#side')?.classList.remove('drop'); if (!cancel && overSide(d.x, d.y)) setStudy(d.id, true); return; }
+  if (d.type === 'marquee') { $('#marq')?.remove(); if (cancel) state.sel = d.base; paintSel(); return; }
+  if (d.type === 'move') {
+    $('#side')?.classList.remove('drop');
+    document.querySelectorAll('[data-list-chip].drop').forEach(c => c.classList.remove('drop'));
+    $('#drop-line')?.remove();
+    const tg = cancel ? null : d.target;
+    if (tg?.side) makeStudy(d.ids);
+    else if (tg && 'list' in tg) moveToList(d.ids, tg.list);
+    else if (tg) { placeIds(d.ids, tg.before, d.gid || tg.group); render(); }
+    else render();
+    return;
+  }
   if (d.type === 'size') { if (cancel) railH = d.h; else saveRailH(); }
   if (box && !cancel) {
     const s = snapTo(box.s, HOURS_SNAP), e = snapTo(box.e, HOURS_SNAP), tasks = idsIn(lay, box.s, box.e, 'task');
@@ -5707,11 +6063,18 @@ document.addEventListener('pointerdown', e => {
   if (e.button || drag || state.layer || state.focusOpen) return;
   const touch = e.pointerType === 'touch';
   if (state.view === 'home') {
-    // On My tasks the only thing to drag is a task, onto Study. A finger holds first, so it can still scroll.
-    const row = el.closest('[data-drag="plain"]');
-    if (!row || el.closest('.check, .task-acts, .subs, .task-ask')) return;
-    press = { id: e.pointerId, x: e.clientX, y: e.clientY, src: row, touch, now: false };
-    if (touch) press.timer = setTimeout(() => { if (press) lift(press, press.x, press.y); }, LONG_PRESS_MS);
+    // A task or a group's name drags. A finger holds first, so it can still scroll.
+    const row = el.closest('[data-drag="plain"], [data-drag="group"]'), busy = el.closest('.check, .task-acts, .subs, .task-ask, input, textarea, select, .group-head button');
+    if (row && !busy && !e.shiftKey) {
+      press = { id: e.pointerId, x: e.clientX, y: e.clientY, src: row, touch, now: false };
+      if (touch) press.timer = setTimeout(() => { if (press) lift(press, press.x, press.y); }, LONG_PRESS_MS);
+      return;
+    }
+    // With a mouse, dragging across the page picks the tasks it passes over. With Shift it can start on a task, and adds to what's picked.
+    if (touch || (busy && !e.shiftKey) || el.closest('button:not(.task-body), a, label, nav, #side, #sel-dock, #topbar, #mini, #toast, .quick-add, .quick-foot')) return;
+    e.preventDefault(); // no text selection
+    if (document.activeElement?.matches?.('input, textarea')) document.activeElement.blur();
+    press = { id: e.pointerId, x: e.clientX, y: e.clientY, src: el, touch: false, now: false, marquee: true, shift: e.shiftKey, clear: !e.shiftKey && !row };
     return;
   }
   if (day.hidden) return;
@@ -5733,7 +6096,10 @@ window.addEventListener('pointermove', e => {
   if (press.touch && !press.now) { if (moved > 10) { clearTimeout(press.timer); press = null; } return; }
   if (moved > (press.touch ? 8 : 5)) lift(press, e.clientX, e.clientY);
 });
-window.addEventListener('pointerup', () => { if (press) { clearTimeout(press.timer); press = null; } endDrag(); });
+window.addEventListener('pointerup', () => {
+  if (press) { if (press.marquee && press.clear && state.sel.size) clearSel(); clearTimeout(press.timer); press = null; } // a click on the page lets go of what's picked
+  endDrag();
+});
 window.addEventListener('pointercancel', () => { if (press) { clearTimeout(press.timer); press = null; } endDrag(true); });
 document.addEventListener('touchmove', e => { if (drag) e.preventDefault(); }, { passive: false });
 document.addEventListener('click', e => { if (skipClick) { e.stopPropagation(); e.preventDefault(); } }, true);
@@ -5805,7 +6171,25 @@ document.addEventListener('click', e => {
       break;
     }
     case 'open-record': state.layer = { type: 'record', id }; renderLayer(true); break;
-    case 'open-task': openDetail(id); break;
+    case 'open-task':
+      if (state.view === 'home' && (e.shiftKey || e.metaKey || e.ctrlKey || state.selMode)) { toggleSel(id); break; }
+      if (state.sel.size) clearSel();
+      openDetail(id); break;
+    case 'ms-mode': state.selMode = !state.selMode; if (!state.selMode) state.sel.clear(); render(); $('[data-act="ms-mode"]')?.focus(); break;
+    case 'ms-clear': clearSel(); break;
+    case 'ms-cal': state.msCal = !state.msCal; state.duePick = state.msCal ? { month: (selIds().map(x => state.tasks.get(x).due).find(Boolean) || dateKey()).slice(0, 7) } : null; paintSel(); break;
+    case 'ms-nodate': setManyDue(null); break;
+    case 'ms-group': groupIds(selIds(), (state.msName || '').trim()); break;
+    case 'ms-newlist': { const name = (state.msName || '').trim(); state.msName = ''; newList(name, selIds()); break; }
+    case 'ms-ungroup': ungroup(selIds()); break;
+    case 'ms-move': moveToList(selIds(), v || null); break;
+    case 'ms-study': makeStudy(selIds()); break;
+    case 'ms-done': finishIds(selIds()); break;
+    case 'ms-del': deleteIds(selIds()); break;
+    case 'list-go': goList(v || null); break;
+    case 'list-new': newList(''); break;
+    case 'list-del': deleteList(state.listId); break;
+    case 'group-ungroup': ungroup(plainTasks().filter(t => t.group === id).map(t => t.id)); break;
     case 'add-steps': openDetail(id, true); break;
     case 'complete-task': completeTask(id); break;
     case 'focus-task': startFocus(id); break;
@@ -6069,6 +6453,7 @@ document.addEventListener('input', e => {
     autosize(el);
     if (t) { t.notes = el.value; clearTimeout(notesTimer); notesTimer = setTimeout(() => { saveTask(t); render(); }, 600); }
   }
+  else if (el.id === 'ms-name') state.msName = el.value;
   else if (el.id === 'auth-email') state.auth.email = el.value;
   else if (el.id === 'paste-text') state.gt.text = el.value;
   else if (el.id === 'sched-name') state.schedName = el.value;
@@ -6088,6 +6473,17 @@ let notesTimer = null;
 document.addEventListener('change', e => {
   const el = e.target;
   if (el.id === 'due-time') { setDueTime(el.value || null); renderDue(); return; }
+  if (el.id === 'ms-time') { if (state.sel.size) setManyDue(null, el.value || null); return; }
+  if (el.id === 'list-name') {
+    const l = lists().find(x => x.id === state.listId), v = el.value.trim();
+    if (l && v) { state.meta.lists = lists().map(x => x === l ? { ...x, name: v.slice(0, 80) } : x); saveMeta(); render(); } else if (l) el.value = l.name;
+    return;
+  }
+  if (el.classList.contains('group-name')) {
+    const g = groups().find(x => x.id === el.dataset.group), v = el.value.trim();
+    if (g && v) { state.meta.groups = groups().map(x => x === g ? { ...x, name: v.slice(0, 80) } : x); saveMeta(); paintSel(); } else if (g) el.value = g.name;
+    return;
+  }
   if (el.id === 'detail-notes') { clearTimeout(notesTimer); const t = state.tasks.get(el.dataset.id); if (t) { t.notes = el.value; saveTask(t); render(); } return; }
   if (el.id === 'list-mode') {
     const t = state.tasks.get(el.dataset.id);
@@ -6218,12 +6614,15 @@ document.addEventListener('keydown', e => {
   }
   // Whatever the menu for the selection can delete. What's running has no delete button there, so it's safe.
   if ((e.key === 'Backspace' || e.key === 'Delete') && !state.layer && !state.focusOpen && !el.closest?.('input, textarea, select, [contenteditable]')) {
-    const del = $('.day-menu [data-act="sel-delete"]');
+    const del = $('.day-menu [data-act="sel-delete"]') || $('.sel-menu [data-act="ms-del"]');
     if (del) { e.preventDefault(); del.click(); return; }
   }
+  if (e.key === 'Enter' && (el.id === 'list-name' || el.classList?.contains('group-name'))) { e.preventDefault(); el.blur(); return; }
+  if (e.key === 'Enter' && el.id === 'ms-name') { e.preventDefault(); groupIds(selIds(), el.value.trim()); return; }
   if (e.key === 'Escape') {
     if (drag) { endDrag(true); return; }
     if (daySel) { daySel = null; renderDay('quiet'); return; }
+    if (!state.layer && !state.focusOpen && state.sel.size) { clearSel(); return; }
     if (state.layer && state.duePick) { state.duePick = null; renderDue('#due-toggle'); return; }
     if (state.layer) closeLayer();
     else if (state.focusOpen) minimizeFocus();
