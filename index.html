@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style></head><body><script src="firebase-config.js"></script>
-<script>window.PACED_BUILT = '2026-11-30 19:39 UTC';</script>
+<script>window.PACED_BUILT = '2026-12-03 19:32 UTC';</script>
 <meta charset="utf-8">
 <title>Paced</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -442,6 +442,20 @@ body.locked .sel-lines { display: none; }
 .tour-card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
 .tour-acts { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
 .tour-acts .row-actions { gap: 6px; }
+/* The tour's pointer, acting out a move */
+.td { position: absolute; inset: 0; pointer-events: none; }
+.td > [hidden] { display: none !important; }
+.td-cursor { position: absolute; left: 0; top: 0; overflow: visible; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .35)); }
+.td-cursor path { fill: #fff; stroke: #111; stroke-width: 1.4; stroke-linejoin: round; }
+.td-ring { fill: var(--accent); opacity: 0; transform-origin: 3px 3px; transform: scale(.4); transition: opacity .15s, transform .15s; }
+.td-cursor.down .td-ring { opacity: .45; transform: scale(1); }
+.td-ghost { position: absolute; left: 0; top: 0; max-width: 220px; padding: 7px 11px; border-radius: 7px; background: var(--accent); color: var(--accent-ink); font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 8px 24px rgba(0, 0, 0, .3); }
+.td-key { position: absolute; left: 0; top: 0; padding: 2px 7px; border-radius: 5px; background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 2px 0 var(--line); font: 600 12px var(--font-mono); }
+.td-marq { position: absolute; border: 1px solid var(--accent); border-radius: 4px; background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.td-marks i { position: absolute; background: color-mix(in srgb, var(--accent) 22%, transparent); border-radius: 4px; }
+.td-line { position: absolute; height: 3px; border-radius: 2px; background: var(--accent); }
+.td-bar { position: absolute; border-radius: 4px; background: var(--accent); }
+.td-zone { position: absolute; display: grid; place-items: center; border: 2px dashed var(--accent); border-radius: 10px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); font-size: 13px; font-weight: 700; }
 .subs { grid-column: 2 / -1; list-style: none; margin: -8px 0 8px -8px; padding: 0; display: grid; }
 .subtask { display: flex; align-items: center; gap: 2px; font-size: 15px; }
 .subtask .check.sm { width: 34px; height: 34px; }
@@ -459,6 +473,7 @@ body.locked .sel-lines { display: none; }
 .side-sub { margin: 0; font-size: 14px; color: var(--muted); }
 .side-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .side-list li:nth-child(n+4) { display: none; } /* on a phone the first few are enough */
+.side-task { cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .side-task { width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 8px 10px; border: none; border-radius: 8px; background: var(--surface); color: var(--ink); text-align: left; font-size: 14px; font-weight: 600; }
 .side-task > span { min-width: 0; overflow-wrap: anywhere; }
 .side-task small { flex: none; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
@@ -1076,9 +1091,9 @@ const GONE_MIN = 180; // a step stopped for this long means you left, so the ses
 const REST_MIN = 30; // this long away from a paused step counts as a real rest, like sleep, so the work before it stops adding up
 const SNOOZE_MIN = 10; // how long "Not now" holds off a break
 const BREAK_GIVE_UP_MIN = 60; // a break this far past its end counts as over
-const IDLE_MIN = 5; // minutes without using the computer before a step pauses, unless you change it in Settings
+const IDLE_MIN = 15; // minutes without using the computer before a step pauses, unless you change it in Settings
 const IDLE_RESUME_MIN = 60; // idle for longer than this and you've moved on, so the step stays paused
-const CHECK_MIN = 0; // minutes between "Still working?" notifications. Off unless you turn it on in Settings
+const CHECK_MIN = 15; // minutes between "Still working?" notifications, unless you change it in Settings
 const PROGRESS_MIN = 45; // a step planned this long or longer is a long one: its break asks how far along you are
 const CHECK_WAIT_MIN = 3; // how long a "Still working?" notification waits for an answer
 
@@ -2669,9 +2684,9 @@ function sideHTML() {
   return `<div id="sel-slot"></div><div class="side-in">
     <div class="side-head">${ICON.book}<h2>Study</h2>${list.length ? `<span class="count">${list.length}</span>` : ''}</div>
     <p class="side-sub">${list.length ? homeSub(list) : 'For big tasks you break into small, timed steps.'}</p>
-    ${list.length ? `<ul class="side-list">${list.map(t => `<li><button class="side-task" data-act="side-open" data-id="${t.id}">
+    ${list.length ? `<ul class="side-list">${list.map(t => `<li><button class="side-task" data-act="side-open" data-id="${t.id}" data-drag="studytask" title="Open it in Study Mode, or drag it into a list to make it a plain task again">
       <span>${a?.taskId === t.id ? '<span class="dot" aria-hidden="true"></span>' : ''}${esc(t.title)}</span><small>${esc(minWords(t))}</small></button></li>`).join('')}</ul>` : ''}
-    <p class="side-drop" aria-hidden="true">Drop a task here to make it a Study task</p>
+    <p class="side-drop" aria-hidden="true">Drop a task here to make it a Study task${list.length ? ', or drag one out to put it back' : ''}</p>
     <button class="btn primary side-go" data-act="show-study">${ICON.book}Open Study Mode</button>
   </div>`;
 }
@@ -2844,16 +2859,19 @@ addEventListener('scroll', () => requestAnimationFrame(drawSelLines), { passive:
 addEventListener('resize', () => paintSel());
 
 // Marking a task Study gives it a step of its own if it has none, so Start works. Back to plain, it comes off your timeline.
+// Back to a plain task: the step that was only there so Start worked goes, and it comes off your timeline.
+function toPlain(t) {
+  t.study = false;
+  if (t.steps.length === 1 && t.steps[0].title === t.title && !t.steps[0].done) t.steps = [];
+  if (plannedOf(t.id)) setPlan(t.id, null);
+}
+const running = id => state.meta.session?.active?.taskId === id;
 function setStudy(id, on) {
   const t = state.tasks.get(id); if (!t || t.study === on) return;
-  if (!on && (state.meta.session?.active?.taskId === id)) { toast('Stop the timer on it first.'); return; }
+  if (!on && running(id)) { toast('Stop the timer on it first.'); return; }
   const before = clone(t);
-  t.study = on;
-  if (on && !t.steps.length) t.steps = [{ id: newId('s'), title: t.title, est: null, done: false, actual: null, doneAt: null }];
-  if (!on) {
-    if (t.steps.length === 1 && t.steps[0].title === t.title && !t.steps[0].done) t.steps = [];
-    if (plannedOf(id)) setPlan(id, null);
-  }
+  if (on) { t.study = true; if (!t.steps.length) t.steps = [{ id: newId('s'), title: t.title, est: null, done: false, actual: null, doneAt: null }]; }
+  else toPlain(t);
   saveTask(t);
   state.layer = null; renderLayer();
   render();
@@ -3810,7 +3828,7 @@ function checkInHTML() {
   const cur = checkMin();
   const btn = (v, label) => `<button class="seg-btn${cur === v ? ' on' : ''}" data-act="check-min" data-v="${v}" aria-pressed="${cur === v}">${label}</button>`;
   return `<h3 class="label">“Still working?” check-ins</h3>
-    <p class="help">Off unless you want them. When you’re in another app, Paced can ask this often with a notification. Click it to keep going. With no answer in ${CHECK_WAIT_MIN} minutes, the step pauses from when Paced asked.</p>
+    <p class="help">When you’re in another app, Paced asks this often with a notification. Click it to keep going. With no answer in ${CHECK_WAIT_MIN} minutes, the step pauses from when Paced asked.</p>
     <div class="seg four">${btn(0, 'Off')}${btn(10, '10 min')}${btn(15, '15 min')}${btn(25, '25 min')}</div>
     ${Alert.notifyState() === 'on' ? '' : '<p class="help">Check-ins need notifications, so they won’t run until those are on.</p>'}`;
 }
@@ -3820,15 +3838,15 @@ function lookHTML(enter) {
   const themeBtn = (v, label) => `<button class="seg-btn${theme === v ? ' on' : ''}" data-act="look-theme" data-v="${v}" aria-pressed="${theme === v}">${label}</button>`;
   return `${sheetOpen(enter, 'Settings')}${sheetHead('Settings')}
     ${alertsHTML()}
+    <h3 class="label">Tour</h3>
+    <p class="help">A quick look at what each part of Paced does, with a pointer showing the moves.</p>
+    <button class="btn ghost" data-act="tour">Take the tour</button>
     ${idleHTML()}
     <h3 class="label">Theme</h3>
     <div class="seg">${themeBtn('auto', 'Auto')}${themeBtn('light', 'Light')}${themeBtn('dark', 'Dark')}</div>
     <p class="help" style="margin-top:8px">Auto matches your device.</p>
     <h3 class="label">Color</h3>
     <div class="swatches">${Object.entries(COLORS).map(([id, c]) => `<button class="swatch${color === id ? ' on' : ''}" data-act="look-color" data-v="${id}" aria-pressed="${color === id}"><i style="background:${c.light[0]}">${color === id ? ICON.check : ''}</i>${c.name}</button>`).join('')}</div>
-    <h3 class="label">Tour</h3>
-    <p class="help">A quick look at what each part of Paced does.</p>
-    <button class="btn ghost" data-act="tour">Take the tour</button>
     <h3 class="label">Import</h3>
     <p class="help">Bring in tasks from Google Tasks, or paste a list.</p>
     <button class="btn ghost" data-act="open-import">Import tasks</button>
@@ -6092,6 +6110,16 @@ function liftSelect(x) { const at = railTime(x); return { type: 'select', from: 
 const overSide = (x, y) => { const el = $('#side'); if (!el || el.hidden) return false; const r = el.getBoundingClientRect(); return x >= r.left - 12 && x <= r.right + 12 && y >= r.top - 12 && y <= r.bottom + 12; };
 function liftMove(p, x, y) {
   const d = p.src.dataset, g = d.drag === 'group' && groups().find(z => z.id === d.id);
+  if (d.drag === 'studytask') {
+    if (running(d.id)) { toast('Stop the timer on it first.'); return; }
+    drag = { type: 'move', ids: [d.id], fromStudy: true, gid: null, title: state.tasks.get(d.id)?.title, x, y, x0: x, y0: y };
+    try { document.body.setPointerCapture(p.id); } catch (e) {}
+    document.body.classList.add('dragging');
+    if (p.touch) { try { navigator.vibrate && navigator.vibrate(10); } catch (e) {} }
+    dragTo(x, y);
+    requestAnimationFrame(pageScroll);
+    return;
+  }
   const gl = g && listOf(openTasks().find(t => t.group === g.id) || {});
   const ids = g ? plainTasks(gl).filter(t => t.group === g.id).map(t => t.id) : state.sel.has(d.id) && state.sel.size > 1 ? selOpen() : [d.id];
   if (!ids.length) return;
@@ -6190,7 +6218,7 @@ function lift(p, x, y) {
   clearTimeout(p.timer);
   if (p.marquee) { liftMarquee(p, x, y); return; }
   if (p.other) { liftOther(p, x, y); return; }
-  if (p.src.dataset.drag === 'plain' || p.src.dataset.drag === 'group') { liftMove(p, x, y); return; }
+  if (['plain', 'group', 'studytask'].includes(p.src.dataset.drag)) { liftMove(p, x, y); return; }
   daySel = null;
   const d = p.src.dataset;
   if (!dayOpen && d.drag) { dayOpen = true; renderDay('quiet'); } // stays open after, until you fold it
@@ -6254,14 +6282,16 @@ function dragTo(x, y) {
     return;
   }
   if (drag.type === 'move') {
-    const over = overSide(x, y), hit = !over && document.elementFromPoint(x, y)?.closest?.('[data-list-chip]');
+    const over = overSide(x, y) && !drag.fromStudy, hit = !over && document.elementFromPoint(x, y)?.closest?.('[data-list-chip]');
     const chip = hit && (hit.dataset.listChip || null) !== state.listId ? hit : null, n = drag.ids.length;
     $('#side')?.classList.toggle('drop', over);
     document.querySelectorAll('[data-list-chip].drop').forEach(c => { if (c !== chip) c.classList.remove('drop'); });
     chip?.classList.add('drop');
     drag.target = over ? { side: true } : chip ? { list: chip.dataset.listChip || null } : dropSlot(x, y);
     showDropLine(over || chip ? null : drag.target);
-    ghostShow(over ? `Make ${n === 1 ? `“${drag.title}”` : `${n} tasks`} Study` : chip ? `Move to ${listName(chip.dataset.listChip || null)}` : drag.title, x, y);
+    if (drag.fromStudy && !chip && overSide(x, y)) drag.target = null; // still over Study: letting go leaves it there
+    showDropLine(drag.target?.y != null ? drag.target : null);
+    ghostShow(over ? `Make ${n === 1 ? `“${drag.title}”` : `${n} tasks`} Study` : chip ? `Move to ${listName(chip.dataset.listChip || null)}` : drag.fromStudy && drag.target ? `Put “${drag.title}” back on a list` : drag.title, x, y);
     return;
   }
   if (!$('#rail')) return;
@@ -6333,6 +6363,17 @@ function endDrag(cancel) {
     $('#drop-line')?.remove();
     const tg = cancel ? null : d.target;
     if (d.touch && d.pid && !cancel && Math.hypot(d.x - d.x0, d.y - d.y0) < 10) { render(); toggleSel(d.pid); return; }
+    if (d.fromStudy && tg && !tg.side) {
+      // Out of Study into a list: a plain task again, where you let go.
+      const t = state.tasks.get(d.ids[0]), before = t && clone(t);
+      if (!t) { render(); return; }
+      toPlain(t);
+      if ('list' in tg) { t.listId = tg.list; t.group = null; t.order = topOrder(tg.list); saveTask(t); pruneGroups(); }
+      else placeIds(d.ids, tg.before, tg.group, tg.listId);
+      render();
+      toast(`“${t.title}” is back on ${listName(listOf(t))}`, 'Undo', () => { saveTask(before); render(); });
+      return;
+    }
     if (tg?.side) makeStudy(d.ids);
     else if (tg && 'list' in tg) moveToList(d.ids, tg.list);
     else if (tg) { placeIds(d.ids, tg.before, d.gid || tg.group, tg.listId); render(); }
@@ -6375,13 +6416,14 @@ document.addEventListener('pointerdown', e => {
       return;
     }
     // A task or a group's name drags. A finger holds first, so it can still scroll.
-    const row = el.closest('[data-drag="plain"], [data-drag="group"]'), busy = el.closest('.check, .task-acts, .subs, .task-ask, input, textarea, select, .group-head button');
+    const row = el.closest('[data-drag="plain"], [data-drag="group"], [data-drag="studytask"]'), busy = el.closest('.check, .task-acts, .subs, .task-ask, input, textarea, select, .group-head button');
     if (row && !busy && !e.shiftKey) {
       press = { id: e.pointerId, x: e.clientX, y: e.clientY, src: row, touch, now: false };
       if (touch) press.timer = setTimeout(() => { if (press) lift(press, press.x, press.y); }, LONG_PRESS_MS);
       return;
     }
     // With a mouse, dragging across the page picks the tasks it passes over. With Shift it can start on a task, and adds to what's picked.
+    if (row?.dataset.drag === 'studytask') return;
     if (touch || (busy && !e.shiftKey) || el.closest('button:not(.task-body), a, label, nav, #side, #sel-dock, #topbar, #mini, #toast, .quick-add, .quick-foot, .notes-dock')) return;
     e.preventDefault(); // no text selection
     if (document.activeElement?.matches?.('input, textarea')) document.activeElement.blur();
@@ -6978,22 +7020,64 @@ document.addEventListener('keydown', e => {
 /* ---------- the tour: one part of Paced at a time, with a line from it to a box saying what it does ----------
    It's all Next and Back: nothing on the page has to be pressed, and Skip tour ends it at any point. It opens Study Mode
    itself for the steps about it. Steps whose part isn't on screen (no tasks yet, say) are left out. */
+/* Each step can act out what it means with a pointer: frames say where it goes, how long it takes to get there,
+   and what shows from then on (pressed, a dragged label, a selection box, a highlight, a key held, a drop line). */
+const tbox = q => { const e = typeof q === 'string' ? $(q) : q; return e && e.getClientRects().length ? e.getBoundingClientRect() : null; };
+const tfr = (x, y, ms, o = {}) => ({ x, y, ms, ...o });
+const tclick = (r, o = {}) => { const x = r.left + r.width / 2, y = r.top + r.height / 2; return [tfr(x + 60, y + 70, 0), tfr(x, y, 700), tfr(x, y, 300, { down: true, ...o }), tfr(x, y, 200)]; };
+const tdrag = (a, b, label, end = {}) => [tfr(a.x + 50, a.y + 60, 0), tfr(a.x, a.y, 650), tfr(a.x, a.y, 300, { down: true, ghost: label }), tfr(b.x, b.y, 1100, { down: true, ghost: label, ...end }), tfr(b.x, b.y, 650), tfr(b.x, b.y, 150)];
+const trows = q => [...document.querySelectorAll(q)].filter(e => e.getClientRects().length);
 const TOUR = [
   { view: 'home', at: '#quick-input', title: 'Add a task', text: 'Type a task and press Enter. End it with a day, like “dentist fri”, and add subtasks after a colon: “groceries: eggs, milk”.' },
-  { view: 'home', at: '#main .plain-list:not(.none)', title: 'Your list', text: 'Tick the circle when a task is done. Tap a task for its due date and time, a description and subtasks. Drag tasks into any order.' },
-  { view: 'home', at: '#main .plain-list:not(.none)', title: 'Pick several at once', text: 'Shift-click tasks or drag across them with the mouse (on a phone, hold one without moving). A menu gives them one due date, groups them, makes them a list or a template.' },
-  { view: 'home', at: '.lists', title: 'Lists', text: 'Keep separate lists, like one for each class. Drag a list’s name to the side of your list to see both, and drop a task on a name to move it there.' },
-  { view: 'home', at: '[data-act="open-templates"]', title: 'Templates', text: 'Save tasks you pick as a template, then add them again in one go, or have them come back on the days you choose.' },
-  { view: 'home', at: '.done-drop', title: 'Completed', text: 'Finished tasks fold away here. Open it to pick them, put them back or delete them.' },
-  { view: 'home', at: '#side', title: 'Study', text: 'For the big things. Drag a task here, or press the book beside it, to break it into small timed steps.' },
-  { view: 'home', at: '[data-act="open-notes"]', title: 'Notes', text: 'Catch a thought without losing your place. Press N anywhere to write one, or drag this button above the add box to keep your notes on the page.' },
+  { view: 'home', at: '#main .plain-list:not(.none)', title: 'Your list', text: 'Tick the circle when a task is done. Tap a task for its due date and time, a description and subtasks. Drag tasks into any order.',
+    demo() {
+      const rows = trows('#main .col.main .plain-list .task.plain'); if (rows.length < 2) return null;
+      const a = rows[0].getBoundingClientRect(), b = rows[Math.min(2, rows.length - 1)].getBoundingClientRect(), x = a.left + a.width * .55;
+      return tdrag({ x, y: a.top + a.height / 2 }, { x, y: b.bottom - 4 }, rows[0].querySelector('.task-title').textContent, { line: { l: a.left, t: b.bottom - 1, w: a.width } });
+    } },
+  { view: 'home', at: '#main .plain-list:not(.none)', title: 'Pick several at once', text: 'Drag across tasks from beside the list, or Shift-click them (on a phone, hold one without moving). A menu gives them one due date, groups them, makes them a list or a template.',
+    demo() {
+      const rows = trows('#main .col.main .plain-list .task.plain'); if (!rows.length) return null;
+      const rs = rows.map(e => e.getBoundingClientRect()), a = rs[0], last = rs[Math.min(1, rs.length - 1)], x0 = Math.max(6, a.left - 24), y0 = a.top + 6;
+      const marks = rs.slice(0, 2).map(r => ({ l: r.left, t: r.top, w: r.width, h: r.height }));
+      const frames = [tfr(x0 + 40, y0 + 50, 0), tfr(x0, y0, 600), tfr(x0, y0, 250, { down: true, from: { x: x0, y: y0 } }), tfr(a.left + 140, last.bottom - 8, 1000, { down: true, from: { x: x0, y: y0 }, marks }), tfr(a.left + 140, last.bottom - 8, 200, { marks })];
+      if (rs[2]) { const c = rs[2], cx = c.left + 150, cy = c.top + c.height / 2; frames.push(tfr(cx, cy, 700, { marks, key: 'Shift' }), tfr(cx, cy, 250, { down: true, key: 'Shift', marks: [...marks, { l: c.left, t: c.top, w: c.width, h: c.height }] }), tfr(cx, cy, 600, { marks: [...marks, { l: c.left, t: c.top, w: c.width, h: c.height }] })); }
+      return frames;
+    } },
+  { view: 'home', at: '.lists', title: 'Lists', text: 'Keep separate lists, like one for each class. Drag a list’s name to the side of your list to see both, and drop a task on a name to move it there.',
+    demo() {
+      const chip = trows('.lists [data-list-chip]').find(c => !c.classList.contains('on')), board = tbox('#main .board');
+      if (!chip || !board) { const n = tbox('[data-act="list-new"]'); return n ? tclick(n) : null; }
+      const c = chip.getBoundingClientRect(), bx = board.right - 16, by = board.top + Math.min(140, board.height / 2);
+      return tdrag({ x: c.left + c.width / 2, y: c.top + c.height / 2 }, { x: bx, y: by }, `Show ${chip.firstChild.textContent.trim()} beside`, { bar: { l: board.right - 6, t: board.top, w: 8, h: Math.min(board.height, 320) } });
+    } },
+  { view: 'home', at: '[data-act="open-templates"]', title: 'Templates', text: 'Pick tasks, then press Templates to save them as one. Add them all again in one go, or have them come back on the days you choose.', demo() { const b = tbox('[data-act="open-templates"]'); return b && tclick(b); } },
+  { view: 'home', at: '.done-drop', title: 'Completed', text: 'Finished tasks fold away here. Open it to pick them, put them back or delete them.', demo() { const b = tbox('.done-drop .done-row'); return b && tclick(b); } },
+  { view: 'home', at: '#side', title: 'Study', text: 'For the big things. Drag a task here, or press the book beside it, to break it into small timed steps. Drag one out again to put it back on a list.',
+    demo() {
+      const row = trows('#main .col.main .plain-list .task.plain')[0], side = tbox('#side .side-in'); if (!row || !side) return null;
+      const a = row.getBoundingClientRect(), z = { l: side.left, t: side.top, w: side.width, h: Math.min(side.height, 260), text: '' };
+      return tdrag({ x: a.left + a.width * .5, y: a.top + a.height / 2 }, { x: side.left + side.width / 2, y: side.top + Math.min(120, side.height / 2) }, row.querySelector('.task-title').textContent, { zone: z });
+    } },
+  { view: 'home', at: '[data-act="open-notes"]', title: 'Notes', text: 'Catch a thought without losing your place. Press N anywhere to write one, or drag this button above the add box to keep your notes on the page.',
+    demo() {
+      const b = tbox('[data-act="open-notes"]'), z = !state.notesDock && notesZone(); if (!b) return null;
+      if (!z) return tclick(b);
+      return tdrag({ x: b.left + b.width / 2, y: b.top + b.height / 2 }, { x: z.l + z.w / 2, y: z.t + z.h / 2 }, 'Notes', { zone: { ...z, text: 'Keep Notes here' } });
+    } },
   { view: 'home', at: '[data-act="show-history"]', title: 'History', text: 'How your study sessions went, and when you work best.' },
-  { view: 'home', at: '[data-act="open-look"]', title: 'Settings', text: 'Colors, sounds, importing tasks, and this tour again. Ctrl+Z undoes anything, and Ctrl+Y redoes it.' },
-  { view: 'study', at: '.mode-row', title: 'Study Mode', text: 'Everything for big tasks lives here. My tasks takes you back to your list.' },
-  { view: 'study', at: '#quick-add', title: 'Add a Study task', text: 'Enter adds it by name. The Add button lets you set it up first: steps and minutes, a due date, when to work on it, or a template.' },
-  { view: 'study', at: '#next', title: 'Next up', text: 'The one thing to start now. Start begins it.' },
-  { view: 'study', at: '#day', title: 'Today', text: 'Your day as a timeline. Drag Study tasks onto it to plan when you’ll do them, and add breaks.' },
-  { view: 'study', at: '#main .tasks .play', title: 'Start', text: 'Paced times each step and tells you when to take a break. The crossed-out book beside it puts a task back on My tasks.' }
+  { view: 'study', at: '.mode-row', title: 'Study Mode', text: 'Everything for big tasks lives here. My tasks takes you back to your list.', demo() { const b = tbox('.mode-row [data-act="show-home"]'); return b && tclick(b); } },
+  { view: 'study', at: '#quick-add', title: 'Add a Study task', text: 'Enter adds it by name. The Add button lets you set it up first: steps and minutes, a due date, when to work on it, or a template.', demo() { const b = tbox('#quick-add [data-act="open-add"]'); return b && tclick(b); } },
+  { view: 'study', at: '#next', title: 'Next up', text: 'The one thing to start now. Start begins it.', demo() { const b = tbox('#next [data-act="next-start"]'); return b && tclick(b); } },
+  { view: 'study', at: '#day', title: 'Today', text: 'Your day as a timeline. Tap it to open it, then drag Study tasks onto it to plan when you’ll do them, and add breaks.',
+    demo() {
+      const rail = tbox('#rail'), row = trows('#main .tasks .task')[0];
+      if (!rail || !row) { const f = tbox('#day [data-act="day-unfold"]'); return f && tclick(f); }
+      const a = row.getBoundingClientRect();
+      return tdrag({ x: a.left + a.width * .5, y: a.top + a.height / 2 }, { x: rail.left + rail.width * .45, y: rail.top + rail.height * .6 }, row.querySelector('.task-title').textContent, { zone: { l: rail.left, t: rail.top, w: rail.width, h: rail.height, text: '' } });
+    } },
+  { view: 'study', at: '#main .tasks .play', title: 'Start', text: 'Paced times each step and tells you when to take a break. The crossed-out book beside it puts a task back on My tasks.', demo() { const b = tbox('#main .tasks .play'); return b && tclick(b); } },
+  { view: 'home', at: '[data-act="open-look"]', title: 'Find this tour again', text: 'Settings has colors, sounds and importing. Need this tour again? Open Settings and press Take the tour, right under Alerts. And Ctrl+Z undoes anything, Ctrl+Y redoes it.', demo() { const b = tbox('[data-act="open-look"]'); return b && tclick(b); } }
 ];
 let tour = null; // { steps: the ones on screen, k: which, back: the view you were on }
 const tourTarget = s => { const el = $(s.at); return el && !el.closest('[hidden]') && el.getClientRects().length ? el : null; };
@@ -7003,6 +7087,7 @@ function startTour() {
   const back = state.view, steps = [];
   // Which steps have something to point at. The page is redrawn for each mode before anything is painted.
   for (const v of ['home', 'study']) { state.view = v; render(); TOUR.forEach((s, i) => { if (s.view === v && tourTarget(s)) steps.push(i); }); }
+  steps.sort((a, b) => a - b); // in the tour's order, whichever mode each is in
   state.view = back; render();
   if (!steps.length) return;
   tour = { steps, k: 0, back };
@@ -7010,6 +7095,7 @@ function startTour() {
 }
 function showTourStep() {
   const s = TOUR[tour.steps[tour.k]];
+  tour.t0 = performance.now(); // the pointer starts its moves again
   if (state.view !== s.view) { state.view = s.view; render(); }
   tourTarget(s)?.scrollIntoView({ block: 'center', behavior: 'instant' });
   drawTour(true);
@@ -7017,17 +7103,18 @@ function showTourStep() {
 function tourMove(n) {
   const k = tour.k + n;
   if (k < 0) return;
-  if (k >= tour.steps.length) { endTour(); return; }
+  if (k >= tour.steps.length) { endTour(true); return; }
   tour.k = k;
   showTourStep();
 }
-function endTour() {
+function endTour(finished) {
   if (!tour) return;
   const back = tour.back;
   tour = null;
   $('#tour')?.remove();
   state.meta.tourDone = true; saveMeta();
   state.view = back; render();
+  if (!finished) toast('You can take the tour again any time: Settings, then Take the tour, under Alerts.');
 }
 function drawTour(focus) {
   if (!tour) return;
@@ -7064,7 +7151,41 @@ function drawTour(focus) {
   const c = { x: x + cw / 2, y: y + ch / 2 }, from = { x: clamp(c.x, r.l, r.r), y: clamp(c.y, r.t, r.b) }, to = { x: clamp(from.x, x, x + cw), y: clamp(from.y, y, y + ch) };
   box.querySelector('#tour-line').setAttribute('d', `M${from.x} ${from.y}L${to.x} ${to.y}`);
   const dot = box.querySelector('#tour-dot'); dot.setAttribute('cx', from.x); dot.setAttribute('cy', from.y);
+  // The pointer layer goes on top, and its moves are worked out from where things are now.
+  let frames = null;
+  try { frames = s.demo ? s.demo() : null; } catch (e) { frames = null; }
+  tour.frames = frames && frames.length > 1 ? frames : null;
+  if (tour.frames) {
+    box.insertAdjacentHTML('beforeend', `<div class="td" aria-hidden="true"><div class="td-zone"></div><div class="td-bar"></div><div class="td-marks"></div><div class="td-line"></div><div class="td-marq"></div><div class="td-ghost"></div><span class="td-key"></span>
+      <svg class="td-cursor" width="22" height="26" viewBox="0 0 22 26"><circle class="td-ring" cx="3" cy="3" r="10"/><path d="M2.5 2.5v18.2l4.6-4.4 3 7 3.2-1.4-3-6.8 6.4-.3z"/></svg></div>`);
+    if (!tour.anim) tour.anim = requestAnimationFrame(tourDemo);
+  }
   if (focus) box.querySelector('[data-tour="next"]').focus({ preventScroll: true });
+}
+const TOUR_PAUSE_MS = 1100, calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function tourDemo(now) {
+  if (!tour) return;
+  tour.anim = requestAnimationFrame(tourDemo);
+  const fs = tour.frames, el = $('#tour .td');
+  if (!fs || !el) return;
+  const total = fs.reduce((a, f) => a + f.ms, 0);
+  // With reduced motion, the pointer just sits where the move ends.
+  let t = calm() ? total : (now - tour.t0) % (total + TOUR_PAUSE_MS), i = 0, at = 0;
+  while (i < fs.length - 1 && at + fs[i + 1].ms <= t) { at += fs[i + 1].ms; i++; }
+  const a = fs[i], b = fs[i + 1], k = b ? Math.min(1, (t - at) / (b.ms || 1)) : 0, e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+  const x = b ? a.x + (b.x - a.x) * e : a.x, y = b ? a.y + (b.y - a.y) * e : a.y, set = (q, css, show) => { const n = el.querySelector(q); n.hidden = !show; if (show) n.style.cssText = css; return n; };
+  const rect = r => `left:${r.l}px;top:${r.t}px;width:${r.w}px;height:${r.h}px`;
+  const cur = el.querySelector('.td-cursor');
+  cur.style.transform = `translate(${x - 3}px, ${y - 3}px)`;
+  cur.classList.toggle('down', !!a.down);
+  set('.td-ghost', `transform:translate(${Math.min(x + 14, innerWidth - 200)}px, ${y + 16}px) rotate(2deg)`, !!a.ghost).textContent = a.ghost || '';
+  set('.td-key', `transform:translate(${x + 16}px, ${y - 24}px)`, !!a.key).textContent = a.key || '';
+  set('.td-marq', a.from && `left:${Math.min(x, a.from.x)}px;top:${Math.min(y, a.from.y)}px;width:${Math.abs(x - a.from.x)}px;height:${Math.abs(y - a.from.y)}px`, !!a.from);
+  set('.td-line', a.line && `left:${a.line.l}px;top:${a.line.t}px;width:${a.line.w}px`, !!a.line);
+  set('.td-bar', a.bar && rect(a.bar), !!a.bar);
+  set('.td-zone', a.zone && rect(a.zone), !!a.zone).textContent = a.zone?.text || '';
+  const marks = el.querySelector('.td-marks'), mk = (a.marks || []).map(r => `<i style="${rect(r)}"></i>`).join('');
+  if (marks.dataset.k !== mk) { marks.dataset.k = mk; marks.innerHTML = mk; }
 }
 addEventListener('resize', () => requestAnimationFrame(() => drawTour()));
 addEventListener('scroll', () => requestAnimationFrame(() => drawTour()), { passive: true });
