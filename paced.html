@@ -205,13 +205,11 @@ body.dragging .day { position: sticky; top: env(safe-area-inset-top, 0px); }
 .tb-edge::after { content: ""; position: absolute; top: 50%; right: 2px; width: 3px; height: 16px; margin-top: -8px; border-radius: 2px; background: currentColor; opacity: 0; transition: opacity .15s; }
 .tblock:hover .tb-edge::after, .tb-edge:focus-visible::after, .tblock.lifted .tb-edge::after { opacity: .7; }
 @media (pointer: coarse) { .tb-edge { width: min(18px, 40%); } .tb-edge::after { opacity: .7; } }
-/* Like a calendar with one color: your tasks in your color, meetings gray, breaks green */
+/* Like a calendar with one color: your tasks in your color, breaks green */
 .tblock.job { background: var(--accent); color: var(--accent-ink); }
 .tblock.job.guess { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .tblock.job.late { background: var(--stop-soft); color: var(--stop); box-shadow: inset 0 0 0 1px var(--stop); }
 .tblock.brk { background: var(--zone-soft); color: var(--zone); }
-.tblock.evt { background: var(--surface-2); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; }
-.tblock.evt.done { opacity: .5; }
 .tblock.ago { background: var(--surface-2); color: var(--muted); cursor: crosshair; }
 .tblock.ago:hover { box-shadow: none; }
 .tblock.live:not(.cont) { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
@@ -356,6 +354,10 @@ body.wide-board .app, body.wide-board .topbar { max-width: min(100%, calc(var(--
 .done-drop .done-row[aria-expanded="true"] svg { transform: rotate(180deg); }
 .done-list .task-title { color: var(--muted); text-decoration: line-through; }
 .done-list .task.plain { cursor: default; }
+.dock-offer { display: flex; align-items: center; gap: 10px; margin: 12px 0 4px; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); }
+.dock-offer > svg { flex: none; color: var(--accent); }
+.dock-offer > span { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.dock-offer small { color: var(--muted); font-size: 13px; }
 .notes-dock { display: grid; gap: 8px; margin: 0 0 12px; padding: 12px 14px; border-radius: var(--r); background: var(--surface); box-shadow: var(--shadow); }
 .nd-head { display: flex; align-items: center; gap: 8px; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .nd-head svg { color: var(--accent); }
@@ -550,7 +552,6 @@ body.dragging .side { position: sticky; top: env(safe-area-inset-top, 0px); z-in
 .how-long { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
 .how-long .min-field input { width: 3.6em; font-size: 16px; }
 .gt-foot { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom, 0px)); background: var(--surface); padding: 12px 0 20px; margin-bottom: -20px; }
-.gt-intro { margin-top: 10px; }
 .src-list { display: grid; gap: 8px; margin-bottom: 8px; }
 .paste-box { width: 100%; min-height: 170px; resize: vertical; }
 .done-link { display: inline-flex; align-items: center; gap: 6px; margin: 12px 0 0 4px; font-size: 14px; }
@@ -1391,7 +1392,7 @@ const Account = {
   clearScreen() {
     state.tasks = new Map(); state.events = new Map(); state.records = new Map(); state.notes = new Map(); state.meta = defaultMeta(); speedCache = null;
     state.view = 'home'; state.layer = null; state.focusOpen = false; state.ask = null; state.fEdit = false;
-    state.gt = null; Google.forget(); // the next person on this browser shouldn't get your Google tasks
+    state.paste = null;
   },
 
   async signOut() {
@@ -1746,17 +1747,13 @@ function layoutDay(p = dayPlan(), now = minuteNow()) {
   if (m.brk) { cur = now + Math.max(0, (m.brk.until - Date.now()) / 60e3); stops.push({ s: now, e: cur, live: true }); }
   // A break whose time has come waits at "now" until you take it or an hour has gone by.
   const breaks = p.items.filter(i => i.brk && i.at + i.brk + BREAK_GIVE_UP_MIN > now).sort((a, b) => a.at - b.at);
-  const events = todayEvents();
   for (const item of breaks) {
-    let start = Math.max(item.at, cur);
-    for (const ev of events) if (ev.s < start + item.brk && ev.e > start) start = ev.e; // your calendar can't move, so the break waits
+    const start = Math.max(item.at, cur);
     stops.push({ item, s: start, e: start + item.brk });
     cur = start + item.brk;
   }
-  stops.push(...events.map(ev => ({ ev, s: ev.s, e: ev.e })));
   stops.sort((a, b) => a.s - b.s);
-  // If you're timing a step during an event, you're doing that instead, so the event doesn't push it along.
-  const busy = stops.filter(b => !(b.ev && s?.active && b.s <= now && b.e > now));
+  const busy = stops;
   const free = [];
   for (const w of p.windows) {
     let from = w.s;
@@ -1920,388 +1917,70 @@ async function submitAuth() {
 
 const savedLine = () => `<p class="saved">${Store.mode === 'cloud' ? 'Saved to your account' : 'Saved in this browser'}${Account.fb && !Account.user ? ' · <button class="link small" data-act="auth-show">Sign in to use it on other devices</button>' : ''}</p>`;
 
-/* ---------- Google (website only): your tasks and your calendar ----------
-   Paced only reads from Google. Each sign-in lasts about an hour and stays in memory, so it's never saved. */
-const GOOGLE_SCRIPT = 'https://accounts.google.com/gsi/client';
-const GOOGLE_TASKS_API = 'https://tasks.googleapis.com/tasks/v1';
-const GOOGLE_CAL_API = 'https://www.googleapis.com/calendar/v3';
-const TASKS_SCOPE = 'https://www.googleapis.com/auth/tasks.readonly';
-const CAL_SCOPE = 'https://www.googleapis.com/auth/calendar.readonly';
-const Google = {
-  access: {}, client: null, script: null, settle: null,
-
-  available: () => !!window.PACED_GOOGLE_CLIENT_ID,
-  signedIn(scope) { const a = this.access[scope]; return !!a && Date.now() < a.expires; },
-  forget(scope) { if (scope) delete this.access[scope]; else this.access = {}; },
-  loaded: () => !!window.google?.accounts?.oauth2,
-
-  load() {
-    if (this.loaded()) return Promise.resolve();
-    return this.script || (this.script = new Promise((resolve, reject) => {
-      const el = document.createElement('script');
-      el.src = GOOGLE_SCRIPT;
-      el.onload = resolve;
-      el.onerror = () => { el.remove(); this.script = null; reject(new Error('blocked')); };
-      document.head.appendChild(el);
-    }));
-  },
-
-  // Call this straight from a click, or the browser blocks Google's popup.
-  signIn(scope) {
-    return new Promise((resolve, reject) => {
-      const oauth = window.google.accounts.oauth2;
-      this.settle = { scope, resolve, reject };
-      this.client = this.client || oauth.initTokenClient({
-        client_id: window.PACED_GOOGLE_CLIENT_ID,
-        scope,
-        callback: r => {
-          const w = this.settle;
-          if (r.error || !oauth.hasGrantedAllScopes(r, w.scope)) { w.reject(new Error('denied')); return; }
-          this.access[w.scope] = { token: r.access_token, expires: Date.now() + (r.expires_in - 60) * 1000 };
-          w.resolve();
-        },
-        error_callback: e => this.settle.reject(new Error(e.type === 'popup_closed' ? 'closed' : e.type === 'popup_failed_to_open' ? 'popup' : 'denied'))
-      });
-      this.client.requestAccessToken({ prompt: '', scope });
-    });
-  },
-
-  async pages(scope, url, query) {
-    const items = [];
-    let pageToken = '';
-    do {
-      const q = new URLSearchParams({ maxResults: 100, ...query });
-      if (pageToken) q.set('pageToken', pageToken);
-      const res = await fetch(`${url}?${q}`, { headers: { Authorization: `Bearer ${this.access[scope]?.token}` } });
-      if (!res.ok) throw Object.assign(new Error('google'), { status: res.status });
-      const d = await res.json();
-      items.push(...(d.items || []));
-      pageToken = d.nextPageToken;
-    } while (pageToken);
-    return items;
-  }
-};
-
-// Every list that has open tasks, with each task's subtasks folded into it.
-async function gtLists() {
-  const lists = await Google.pages(TASKS_SCOPE, `${GOOGLE_TASKS_API}/users/@me/lists`);
-  const full = await Promise.all(lists.map(async l => ({
-    id: l.id, title: String(l.title || 'Untitled list'),
-    tasks: gtShape(await Google.pages(TASKS_SCOPE, `${GOOGLE_TASKS_API}/lists/${encodeURIComponent(l.id)}/tasks`, { showCompleted: false, showHidden: false }))
-  })));
-  return full.filter(l => l.tasks.length);
-}
-
-function gtShape(items) {
-  const named = items.filter(i => String(i.title || '').trim());
-  const ids = new Set(named.map(i => i.id));
-  const byPosition = (a, b) => String(a.position || '').localeCompare(String(b.position || ''));
-  // A subtask whose parent is finished has nothing to sit under, so it stands on its own.
-  return named.filter(i => !ids.has(i.parent)).sort(byPosition).map(i => {
-    const due = String(i.due || '').slice(0, 10); // Google keeps only the date here, written as midnight UTC, so it must not shift with your time zone
-    return { id: i.id, title: i.title.trim(), due: isKey(due) ? due : null, notes: String(i.notes || '').trim(), subs: named.filter(s => s.parent === i.id).sort(byPosition).map(s => s.title.trim()) };
-  });
-}
-
-/* ----- your calendar: time that's already taken -----
-   Events stay apart from the day's plan, so Reset leaves your meetings alone and a new fetch can replace them all. */
-const CAL_WARN_MIN = 5; // how long before an event Paced warns you
-const calConnected = () => !!state.meta.calIds?.length;
-const calStale = () => calConnected() && state.meta.cal?.date !== dateKey();
-const todayEvents = () => {
-  const c = state.meta.cal;
-  return c?.date === dateKey() ? c.events.filter(e => !c.hidden.includes(e.id)) : [];
-};
-
-// Only timed events that really take up your time count, so all-day events, ones marked Free and ones you declined are left out.
-function calEvent(i, day) {
-  if (!i.start?.dateTime || i.status === 'cancelled' || i.transparency === 'transparent') return null;
-  if (i.attendees?.find(a => a.self)?.responseStatus === 'declined') return null;
-  const at = d => { const k = dateKey(d); return k < day ? 0 : k > day ? 1440 : d.getHours() * 60 + d.getMinutes(); };
-  const s = at(new Date(i.start.dateTime)), e = at(new Date(i.end?.dateTime || i.start.dateTime));
-  return { id: `${i.iCalUID || i.id}@${s}`, title: String(i.summary || 'Busy'), s, e: Math.max(e, s + PLAN_SNAP) };
-}
-
-async function calEvents(ids) {
-  const day = dateKey(), from = keyDate(day), to = keyDate(addDays(day, 1)), found = new Map();
-  const query = { timeMin: from.toISOString(), timeMax: to.toISOString(), singleEvents: true, orderBy: 'startTime' };
-  const lists = await Promise.all(ids.map(id => Google.pages(CAL_SCOPE, `${GOOGLE_CAL_API}/calendars/${encodeURIComponent(id)}/events`, query)
-    .catch(e => { if (e.status === 404) return []; throw e; }))); // a calendar you've since removed
-  for (const item of lists.flat()) { const ev = calEvent(item, day); if (ev) found.set(ev.id, ev); } // the same meeting can be on two calendars
-  return [...found.values()].sort((a, b) => a.s - b.s);
-}
-
-async function refreshCalendar(ids = state.meta.calIds) {
-  const events = await calEvents(ids), old = state.meta.cal;
-  state.meta.calIds = ids;
-  state.meta.cal = { date: dateKey(), at: Date.now(), events, hidden: old?.date === dateKey() ? old.hidden : [] };
-  saveMeta();
-  render();
-  const n = todayEvents().length;
-  toast(n ? `${n} ${n === 1 ? 'event' : 'events'} on today’s timeline` : 'Nothing on your calendar today', 'Change calendars', () => openGoogle('gcal'));
-}
-
-function calFailed(e) {
-  if (e.status === 401) Google.forget(CAL_SCOPE);
-  const msg = e.status === 401 ? 'Your Google sign-in ran out. Open Options and press Google Calendar to try again.' : googleError(e.message, 'calendar') || (e.status ? googleError('load', 'calendar') : '');
-  if (msg) toast(msg);
-}
-
-// Once your calendars are chosen, the button just gets today's events.
-function openCalendar() {
-  if (!calConnected()) { openGoogle('gcal'); return; }
-  if (Google.signedIn(CAL_SCOPE)) { refreshCalendar().catch(calFailed); return; }
-  if (!Google.loaded()) { openGoogle('gcal'); return; }
-  Google.signIn(CAL_SCOPE).then(() => refreshCalendar()).catch(calFailed);
-}
-
-function turnOffCalendar() {
-  state.meta.calIds = null;
-  state.meta.cal = null;
-  saveMeta();
-  Google.forget(CAL_SCOPE);
-  renderLayer(); render();
-  toast('Google Calendar is turned off.');
-}
-
-function hideEvent(id) {
-  const c = state.meta.cal, ev = c?.events.find(e => e.id === id);
-  if (!ev) return;
-  c.hidden.push(id);
-  saveMeta();
-  daySel = null;
-  render();
-  toast(`Hid “${ev.title}” for today`, 'Undo', () => {
-    const now = state.meta.cal;
-    if (now) { now.hidden = now.hidden.filter(x => x !== id); saveMeta(); render(); }
-  });
-}
-
-const calWarned = new Set();
-let calPreloaded = false;
-function tickCalendar() {
-  // Loading Google's script early lets the Calendar button open its popup on the first click.
-  if (!calPreloaded && calConnected() && Google.available()) { calPreloaded = true; Google.load().catch(() => {}); }
-  const now = minuteNow();
-  for (const ev of todayEvents()) {
-    if (ev.s <= now || ev.s > now + CAL_WARN_MIN || calWarned.has(ev.id)) continue;
-    calWarned.add(ev.id);
-    Alert.send(`${ev.title} at ${clockAt(ev.s)}`, 'Time to wrap up what you’re doing.');
-  }
-}
-
-/* ----- the sheets for importing tasks and choosing calendars ----- */
-const GOOGLE_SOURCES = {
-  gtasks: {
-    scope: TASKS_SCOPE, what: 'tasks', title: 'Import from Google Tasks', empty: 'You have no open tasks in Google Tasks.', hint: 'Tick the tasks you want. Subtasks become steps.',
-    intro: 'Connect your Google account, then choose which tasks to copy into Paced. Paced only reads them, so nothing changes in Google Tasks.',
-    load: async run => { run.lists = await gtLists(); }
-  },
-  gcal: {
-    scope: CAL_SCOPE, what: 'calendar', title: 'Google Calendar', empty: 'You have no calendars in Google Calendar.', hint: 'Tick the calendars to show. Events take up time on today’s timeline, and tasks fit around them.',
-    intro: 'Connect your Google account to show today’s events on the timeline, with your tasks fitting around them. Paced only reads them, so nothing changes in Google Calendar.',
-    load: async run => {
-      const items = await Google.pages(CAL_SCOPE, `${GOOGLE_CAL_API}/users/me/calendarList`);
-      const tasks = items.map(c => ({ id: c.id, title: String(c.summaryOverride || c.summary || 'Untitled calendar'), due: null, subs: [] }));
-      run.lists = tasks.length ? [{ id: 'calendars', title: 'Your calendars', tasks }] : [];
-      run.picked = new Set(calConnected() ? state.meta.calIds : items.filter(c => c.primary).map(c => c.id));
-    }
-  }
-};
-const GOOGLE_ERRORS = {
-  blocked: () => 'Paced couldn’t reach Google. A content blocker may be stopping it, or you may be offline.',
-  denied: what => `Google didn’t give Paced access to your ${what}.`,
-  popup: () => 'Your browser blocked Google’s window. Allow popups for this site, then try again.',
-  load: what => `Paced couldn’t get your ${what} from Google. Check your connection and try again.`
-};
-const googleError = (code, what) => GOOGLE_ERRORS[code]?.(what) || ''; // closing Google's window just means not now
-
-const gtAdded = () => new Set([...state.tasks.values()].map(t => t.googleTaskId).filter(Boolean));
-const gtFree = l => { const added = gtAdded(); return l.tasks.filter(t => !added.has(t.id)); };
-function gtShow(run) { if (state.gt === run && state.layer?.type === run.type) renderLayer(); }
-
+/* ----- importing a list: paste any list and each line becomes a task ----- */
 function openImport() {
-  if (!Google.available()) { openPaste(); return; }
-  state.layer = { type: 'import' };
-  renderLayer(true);
-}
-
-function openPaste() {
-  state.gt = { type: 'paste', status: 'edit', text: '', err: '', lists: [], picked: new Set() };
+  state.paste = { step: 'edit', text: state.paste?.text || '', err: '', lines: [], picked: new Set() };
   state.layer = { type: 'paste' };
   renderLayer(true);
   $('#paste-text').focus();
 }
-
-// One task for each line, without the bullets or numbers that lists come with.
+// One task for each line, without the bullets or numbers that lists come with. The same line twice is two tasks.
 function pasteLines(text) {
-  const mark = /^\s*(?:[-*+•‣◦·–—▪☐☑✓✔]|\d+[.)]|\[[ xX]?\])\s+/, seen = new Set();
+  const mark = /^\s*(?:[-*+•‣◦·–—▪☐☑✓✔]|\d+[.)]|\[[ xX]?\])\s+/;
   return text.split(/\r?\n/).map(line => { while (mark.test(line)) line = line.replace(mark, ''); return line.trim(); })
-    .filter(line => line && !seen.has(line.toLowerCase()) && seen.add(line.toLowerCase()));
+    .filter(Boolean).map(line => line.slice(0, 200));
 }
-
 function pasteNext() {
-  const run = state.gt, lines = pasteLines(run.text);
-  if (!lines.length) { run.err = 'Paste at least one line first.'; renderLayer(); $('#paste-text').focus(); return; }
-  const tasks = lines.map((title, i) => ({ id: `line${i}`, title, due: null, subs: [] }));
-  run.lists = [{ id: 'pasted', title: 'Your list', tasks }];
-  run.picked = new Set(tasks.map(t => t.id));
-  run.err = '';
-  run.status = 'ready';
+  const p = state.paste, lines = pasteLines(p.text);
+  if (!lines.length) { p.err = 'Paste at least one line first.'; renderLayer(); $('#paste-text').focus(); return; }
+  p.lines = lines; p.picked = new Set(lines.map((_, i) => i)); p.err = ''; p.step = 'pick';
   renderLayer();
 }
-function pasteBack() {
-  const run = state.gt;
-  run.status = 'edit';
-  renderLayer();
-  $('#paste-text').focus();
+function pasteBack() { state.paste.step = 'edit'; renderLayer(); $('#paste-text').focus(); }
+function pastePick(i) {
+  const p = state.paste;
+  if (p.picked.has(i)) p.picked.delete(i); else p.picked.add(i);
+  syncPaste();
 }
-
-async function openGoogle(type) {
-  const src = GOOGLE_SOURCES[type], run = state.gt = { type, status: 'loading', err: '', lists: [], picked: new Set() };
-  state.layer = { type };
-  renderLayer(true);
-  if (Google.signedIn(src.scope)) return fetchGoogle(run);
-  try { await Google.load(); }
-  catch (e) { run.err = googleError('blocked', src.what); }
-  run.status = 'connect';
-  gtShow(run);
+function pasteAll() {
+  const p = state.paste, all = p.picked.size === p.lines.length;
+  p.picked = all ? new Set() : new Set(p.lines.map((_, i) => i));
+  syncPaste();
 }
-
-async function fetchGoogle(run) {
-  const src = GOOGLE_SOURCES[run.type];
-  run.status = 'loading'; run.err = '';
-  gtShow(run);
-  try {
-    await src.load(run);
-    run.status = 'ready';
-  } catch (e) {
-    if (e.status === 401) Google.forget(src.scope); // the hour ran out, so connecting again fixes it
-    run.status = 'connect';
-    run.err = e.status === 401 ? 'Your Google sign-in ran out. Connect again to carry on.' : googleError(e.status === 403 ? 'denied' : 'load', src.what);
-  }
-  gtShow(run);
-}
-
-function connectGoogle() {
-  const run = state.gt, src = GOOGLE_SOURCES[run.type];
-  if (Google.signedIn(src.scope)) { fetchGoogle(run); return; }
-  if (!Google.loaded()) { openGoogle(run.type); return; }
-  run.err = '';
-  Google.signIn(src.scope).then(() => fetchGoogle(run), e => {
-    run.err = googleError(e.message, src.what);
-    gtShow(run);
-  });
-}
-
-function gtPick(id) {
-  const { picked } = state.gt;
-  if (picked.has(id)) picked.delete(id); else picked.add(id);
-  gtSync();
-}
-function gtPickList(id) {
-  const g = state.gt, free = gtFree(g.lists.find(l => l.id === id));
-  const all = free.every(t => g.picked.has(t.id));
-  free.forEach(t => { if (all) g.picked.delete(t.id); else g.picked.add(t.id); });
-  gtSync();
-}
-const gtAddLabel = g => g.type === 'gcal' ? 'Show on timeline' : g.picked.size ? `Add ${g.picked.size} ${g.picked.size === 1 ? 'task' : 'tasks'}` : 'Add tasks';
+const pasteAddLabel = p => p.picked.size ? `Add ${p.picked.size} ${p.picked.size === 1 ? 'task' : 'tasks'}` : 'Add tasks';
 // Ticks change in place, because redrawing the sheet would throw away your scroll position and keyboard focus.
-function gtSync() {
-  const g = state.gt, el = $('#layer');
-  el.querySelectorAll('.gt-row:not(:disabled)').forEach(r => {
-    const on = g.picked.has(r.dataset.id);
-    r.setAttribute('aria-checked', on);
-    r.querySelector('.check').classList.toggle('on', on);
-  });
-  el.querySelectorAll('[data-act="gt-all"]').forEach(b => {
-    const free = gtFree(g.lists.find(l => l.id === b.dataset.id));
-    b.textContent = free.every(t => g.picked.has(t.id)) ? 'Clear' : 'Select all';
-  });
-  const add = el.querySelector('[data-act="gt-add"]');
-  add.textContent = gtAddLabel(g);
-  add.disabled = !g.picked.size;
+function syncPaste() {
+  const p = state.paste, el = $('#layer');
+  el.querySelectorAll('.gt-row').forEach(r => { const on = p.picked.has(+r.dataset.i); r.setAttribute('aria-checked', on); r.querySelector('.check').classList.toggle('on', on); });
+  const all = el.querySelector('[data-act="paste-all"]'); if (all) all.textContent = p.picked.size === p.lines.length ? 'Clear' : 'Select all';
+  const add = el.querySelector('[data-act="paste-add"]'); add.textContent = pasteAddLabel(p); add.disabled = !p.picked.size;
 }
-
-function gtAdd() {
-  if (state.gt.type === 'gcal') { useCalendars(); return; }
-  const g = state.gt, added = gtAdded(), now = Date.now(), fromGoogle = g.type === 'gtasks';
-  const picks = g.lists.flatMap(l => l.tasks).filter(t => g.picked.has(t.id) && !added.has(t.id));
-  const top = topOrder(state.listId, picks.length + 1);
-  const made = picks.map((p, i) => ({ listId: state.listId, order: top + i,
-    id: newId('t'), title: p.title, due: p.due, notes: p.notes || '', study: false, createdAt: now + i, archived: false, completedAt: null, ...(fromGoogle ? { googleTaskId: p.id } : {}),
-    steps: p.subs.map(title => ({ id: newId('s'), title, est: null, done: false, actual: null, doneAt: null }))
-  }));
+// Every ticked line is added, in the list's order, at the top of the list you're on. Lines that repeat each make a task.
+function pasteAdd() {
+  const p = state.paste, now = Date.now(), picks = p.lines.filter((_, i) => p.picked.has(i));
+  if (!picks.length) return;
+  const listId = state.listId, top = topOrder(listId, picks.length + 1);
+  const made = picks.map((title, i) => ({ id: newId('t'), title, due: null, notes: '', study: false, listId, order: top + i,
+    createdAt: now + i, archived: false, completedAt: null, steps: [] }));
   made.forEach(saveTask);
-  state.gt = null; state.layer = null; renderLayer(); render();
-  toast(`Added ${made.length} ${made.length === 1 ? 'task' : 'tasks'}${fromGoogle ? ' from Google Tasks' : ''}`, 'Undo', () => {
-    made.forEach(t => { clearActiveIf(a => a.taskId === t.id); removeTask(t.id); });
-    render();
-  });
+  state.paste = null; state.layer = null;
+  if (state.view !== 'home') state.view = 'home';
+  renderLayer(); render();
+  toast(`Added ${made.length} ${made.length === 1 ? 'task' : 'tasks'} to ${listName(listId)}`, 'Undo', () => { made.forEach(t => removeTask(t.id)); render(); });
 }
-
-async function useCalendars() {
-  const run = state.gt, ids = [...run.picked];
-  run.status = 'loading'; run.err = '';
-  gtShow(run);
-  try {
-    await refreshCalendar(ids);
-    if (state.gt === run) { state.gt = null; state.layer = null; renderLayer(); }
-  } catch (e) {
-    if (e.status === 401) Google.forget(CAL_SCOPE);
-    run.status = e.status === 401 ? 'connect' : 'ready';
-    run.err = e.status === 401 ? 'Your Google sign-in ran out. Connect again to carry on.' : googleError(e.status === 403 ? 'denied' : 'load', 'calendar');
-    gtShow(run);
-  }
-}
-
-function gtRowHTML(t, on, added) {
-  const about = [added ? 'Already added' : t.due ? `Due ${fmtFullDay(t.due)}` : '', t.subs.length ? `Steps: ${t.subs.join(', ')}` : ''].filter(Boolean).join(' · ');
-  return `<button class="gt-row" role="checkbox" aria-checked="${on || added}" data-act="gt-pick" data-id="${esc(t.id)}"${added ? ' disabled' : ''}>
-    <span class="check sm${on || added ? ' on' : ''}" aria-hidden="true"><span>${ICON.check}</span></span>
-    <span class="gt-text"><b>${esc(t.title)}</b>${about ? `<span class="muted">${esc(about)}</span>` : ''}</span>
-  </button>`;
-}
-function gtListHTML(l, g, added) {
-  const free = gtFree(l), all = free.every(t => g.picked.has(t.id));
-  return `<div class="gt-head"><h3 class="label">${esc(l.title)}</h3>${free.length ? `<button class="link small" data-act="gt-all" data-id="${esc(l.id)}">${all ? 'Clear' : 'Select all'}</button>` : ''}</div>
-    ${l.tasks.map(t => gtRowHTML(t, g.picked.has(t.id), added.has(t.id))).join('')}`;
-}
-function gtHTML(enter) {
-  const g = state.gt, src = GOOGLE_SOURCES[g.type], added = gtAdded(), title = src ? src.title : 'Paste a list';
-  const err = g.err ? `<p class="err" role="alert">${esc(g.err)}</p>` : '';
-  const back = g.type === 'paste' ? '<button class="btn ghost" data-act="paste-back">Back</button>' : '<button class="btn ghost" data-act="close-layer">Cancel</button>';
-  const body = g.status === 'edit' ? `<label class="label" for="paste-text">Your list</label>
-      <p class="help">Copy a list from Notes, Reminders, an email or anywhere else. Each line becomes a task.</p>
-      <textarea id="paste-text" class="text-input paste-box" rows="8" placeholder="Book the dentist&#10;Finish the report&#10;Call the bank">${esc(g.text)}</textarea>${err}
-      <div class="sheet-foot"><button class="btn ghost" data-act="close-layer">Cancel</button><button class="btn primary" data-act="paste-next">Next</button></div>`
-    : g.status === 'loading' ? '<p class="sub" role="status">Loading…</p>'
-    : g.status === 'connect' ? `<p class="help gt-intro">${esc(src.intro)}</p>${err}
-      <div class="sheet-foot"><button class="btn ghost" data-act="close-layer">Cancel</button><button class="btn primary" data-act="gt-connect">Connect Google</button></div>`
-    : !g.lists.length ? `<p class="sub">${esc(src.empty)}</p><div class="sheet-foot"><button class="btn ghost" data-act="close-layer">Close</button></div>`
-    : `<p class="sub">${esc(src ? src.hint : 'Untick any you don’t want.')}</p>${err}${g.lists.map(l => gtListHTML(l, g, added)).join('')}
-      <div class="sheet-foot gt-foot">${back}<button class="btn primary" data-act="gt-add"${g.picked.size ? '' : ' disabled'}>${gtAddLabel(g)}</button></div>`;
-  return `${sheetOpen(enter, title)}${sheetHead(title)}${body}</section>`;
-}
-function importHTML(enter) {
-  return `${sheetOpen(enter, 'Import tasks')}${sheetHead('Import tasks')}
-    <p class="sub">Where are your tasks?</p>
-    <div class="src-list">
-      <button class="pick" data-act="open-gtasks"><span><b>Google Tasks</b><span class="muted">Choose from your Google lists</span></span></button>
-      <button class="pick" data-act="open-paste"><span><b>Paste a list</b><span class="muted">From Notes, Reminders, an email or anywhere else</span></span></button>
-    </div>
-  </section>`;
-}
-function connectedHTML() {
-  if (!Google.available()) return '';
-  const c = state.meta.cal, n = todayEvents().length, on = calConnected();
-  const words = !on ? 'Shows your events on the timeline' : c?.date !== dateKey() ? 'Not updated today' : `${n} ${n === 1 ? 'event' : 'events'} today, updated ${fmtTime(c.at)}`;
-  return `<h3 class="label">Connected apps</h3>
-    <div class="app-row"><span class="gt-text"><b>Google Calendar</b><span class="muted">${esc(words)}</span></span>
-      <span class="row">${on ? '<button class="btn ghost small" data-act="cal-choose">Choose calendars</button><button class="btn ghost small" data-act="cal-off">Turn off</button>' : '<button class="btn ghost small" data-act="cal-choose">Connect</button>'}</span></div>
-    <div class="app-row"><span class="gt-text"><b>Google Tasks</b><span class="muted">Copies the tasks you choose</span></span>
-      <span class="row"><button class="btn ghost small" data-act="open-gtasks">Import</button></span></div>
-    <p class="help" style="margin-top:8px">Paced only reads these, and only when you press a button. To remove its access completely, go to <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener">your Google Account</a>.</p>`;
+function pasteHTML(enter) {
+  const p = state.paste, err = p.err ? `<p class="err" role="alert">${esc(p.err)}</p>` : '', where = listName(state.listId);
+  const body = p.step === 'edit' ? `<p class="help" style="margin-top:6px">Copy a list from anywhere: Notes, Reminders, a doc, an email, a syllabus. Each line becomes a task in <b>${esc(where)}</b>. Bullets and numbers are left off, and a line that’s there twice makes two tasks.</p>
+      <label class="label" for="paste-text">Your list</label>
+      <textarea id="paste-text" class="text-input paste-box" rows="9" placeholder="Book the dentist&#10;Finish the report&#10;Call the bank">${esc(p.text)}</textarea>${err}
+      <div class="sheet-foot"><button class="btn ghost" data-act="close-layer">Cancel</button><button class="btn primary" data-act="paste-next" title="Next (Ctrl or ⌘ + Enter)">Next</button></div>`
+    : `<p class="sub">${p.lines.length} ${p.lines.length === 1 ? 'line' : 'lines'}. Untick any you don’t want.</p>
+      <div class="gt-head"><h3 class="label">Adding to ${esc(where)}</h3><button class="link small" data-act="paste-all">${p.picked.size === p.lines.length ? 'Clear' : 'Select all'}</button></div>
+      ${p.lines.map((line, i) => `<button class="gt-row" role="checkbox" aria-checked="${p.picked.has(i)}" data-act="paste-pick" data-i="${i}">
+        <span class="check sm${p.picked.has(i) ? ' on' : ''}" aria-hidden="true"><span>${ICON.check}</span></span>
+        <span class="gt-text"><b>${esc(line)}</b>${p.lines.indexOf(line) !== i ? '<span class="muted">Also on the list above</span>' : ''}</span></button>`).join('')}
+      <div class="sheet-foot gt-foot"><button class="btn ghost" data-act="paste-back">Back</button><button class="btn primary" data-act="paste-add"${p.picked.size ? '' : ' disabled'}>${pasteAddLabel(p)}</button></div>`;
+  return `${sheetOpen(enter, 'Import a list')}${sheetHead('Import a list')}${body}</section>`;
 }
 
 // The places you can go sit together on the right. Completed tasks are at the end of your list, where you finish them.
@@ -2549,7 +2228,8 @@ function listsBarHTML(cols) {
   const all = [{ id: null, name: 'My tasks' }, ...lists()];
   return `<div class="lists-bar"><nav class="lists" aria-label="Your lists">${all.map(l => `<button class="chip${l.id === state.listId ? ' on' : cols.includes(l.id) ? ' shown' : ''}" data-act="list-go" data-v="${l.id || ''}" data-list-chip="${l.id || ''}"${l.id === state.listId ? ' aria-current="page"' : ''} title="Open it, or drag it beside your list to see both">${esc(l.name)}<span class="count">${plainTasks(l.id).length}</span></button>`).join('')}
     <button class="chip add-list" data-act="list-new">${ICON.plus}New list</button></nav>
-    <div class="row-actions"><button class="btn ghost small" data-act="open-templates" title="Make templates from the tasks you pick, and use, repeat or delete them">Templates</button>
+    <div class="row-actions"><button class="btn ghost small" data-act="open-import" title="Paste a list from anywhere; each line becomes a task">${ICON.plus}Import a list</button>
+    <button class="btn ghost small" data-act="open-templates" title="Make templates from the tasks you pick, and use, repeat or delete them">Templates</button>
     ${state.listId ? '<button class="btn ghost small" data-act="list-del">Delete list</button>' : ''}</div></div>`;
 }
 function colHTML(id, main, multi) {
@@ -2569,7 +2249,7 @@ function colHTML(id, main, multi) {
         <li>Shift-click or drag across tasks to pick several: give them one due date, group them, or make them a list.</li>
         <li>Something big? Drag it onto <b>Study</b>, or tap ${ICON.book} beside it, to break it into small timed steps.</li>
       </ol>
-      ${id ? '' : '<div class="row"><button class="btn ghost" data-act="open-import">Import tasks from elsewhere</button></div>'}
+      <div class="row"><button class="btn primary" data-act="open-import">${ICON.plus}Import a list</button><span class="muted">Paste a list from anywhere and each line becomes a task.</span></div>
     </section>` : !list.length ? '<p class="col-empty">Nothing here yet.</p>' : ''}
     ${doneDropHTML(id)}
   </section>`;
@@ -2981,18 +2661,6 @@ function breakBlockHTML(b, v) {
   </div>`;
 }
 
-function eventBlockHTML(b, v) {
-  const ev = b.ev, px = (b.e - b.s) * v.pxPerMin, picked = daySel?.kind === 'evt' && daySel.ids.includes(ev.id);
-  const words = px >= 36 ? `<b>${esc(ev.title)}</b>${px >= 70 ? `<span>${px >= 130 ? rangeWords(b.s, b.e) : clockAt(b.s)}</span>` : ''}` : '';
-  return `<div class="tblock evt${picked ? ' picked' : ''}${b.e <= v.now ? ' done' : ''}" style="${spanStyle(v, b.s, b.e)}" title="${esc(ev.title)}, ${rangeWords(b.s, b.e)}">
-    <button class="tb-open" data-act="cal-pick" data-id="${esc(ev.id)}" aria-label="${esc(ev.title)}, ${rangeWords(b.s, b.e)}">${words}</button>
-  </div>`;
-}
-function pickEvent(id) {
-  daySel = daySel?.kind === 'evt' && daySel.ids[0] === id ? null : { kind: 'evt', ids: [id], range: null };
-  renderDay('quiet');
-}
-
 // The numbers beside the Today heading. Free means time with nothing planned in it.
 function dayWords(lay) {
   const spare = lay.freeMin - lay.planMin;
@@ -3008,7 +2676,6 @@ function dayHeadHTML(lay, gaps) {
       <p class="day-sum">${dayWords(lay)}</p>
       <div class="day-tools">
         ${gaps ? '<button class="link small" data-act="plan-tidy" title="Everything fits if tasks start sooner">Move tasks earlier</button>' : ''}
-        ${Google.available() && calStale() ? '<button class="link small" data-act="cal-open">Update calendar</button>' : ''}
         <button class="btn ghost small" data-drag="brk" data-act="plan-break" title="Drag onto the timeline, or click to add one after your next task">${ICON.cup}Add break</button>
         <button class="btn ghost small" data-act="day-opts" aria-expanded="${daySel?.kind === 'opts'}">Options</button>
       </div>
@@ -3035,7 +2702,7 @@ function dayHTML() {
       <div class="spent" style="width:${atPct(v, now)}%"></div>
       ${v.past.map(b => `<div class="tblock ago" style="${spanStyle(v, b.s, b.e)}" title="${esc(b.title)}, done"><div class="tb-open">${(b.e - b.s) * v.pxPerMin >= 36 ? `<b>${esc(b.title)}</b>` : ''}</div></div>`).join('')}
       ${lay.blocks.flatMap(b => b.pieces.map((x, i) => pieceHTML(b, x, i, v))).join('')}
-      ${lay.stops.map(b => b.ev ? eventBlockHTML(b, v) : breakBlockHTML(b, v)).join('')}
+      ${lay.stops.map(b => breakBlockHTML(b, v)).join('')}
       ${lay.blocks.length ? '' : `<div class="rail-hint" style="${spanStyle(v, hintFrom, hintTo)}">Drag a task or step here</div>`}
       ${box ? `<div class="marquee" style="${spanStyle(v, box.s, box.e)}"></div>` : ''}
       <div class="now-line" style="left:${atPct(v, now)}%"><span>${clockAt(now).replace(/\s?[AP]M$/i, '')}</span></div>
@@ -3049,10 +2716,8 @@ function optsMenuHTML(p) {
   const fresh = !p.items.length && sameHours(p.windows, usualHours());
   const row = (act, name, note, title, off) => `<li><button data-act="${act}" title="${title}"${off ? ' disabled' : ''}><span>${name}</span><small>${esc(note)}</small></button></li>`;
   const hours = p.windows.length > 1 ? `${p.windows.length} sets of hours` : p.windows.length ? rangeWords(p.windows[0].s, p.windows[0].e) : 'None today';
-  const events = todayEvents().length;
   return `<section class="day-menu opts" aria-label="Timeline options"><ul class="dm-list">
       ${row('open-hours', 'Work hours', hours, 'Set the hours you can work today')}
-      ${Google.available() ? row('cal-open', 'Google Calendar', !calConnected() ? 'Not connected' : calStale() ? 'Not updated today' : countWords(events, 'event'), 'Show today’s events from Google Calendar') : ''}
       ${row('open-schedules', 'Schedules', 'Save or load a day', 'Save today’s plan, or load a saved one into any day')}
       ${row('plan-reset', 'Clear today', fresh ? 'Nothing to clear' : 'Start the day over', 'Remove everything from today’s timeline and go back to your usual hours', fresh)}
     </ul>
@@ -3123,14 +2788,7 @@ function dayMenuHTML(v) {
   const { lay, p } = v, { kind, range } = daySel, ids = daySel.ids;
   let at, body = '';
   if (!ids.length) { if (range) { at = (range.s + range.e) / 2; body = menuHead(rangeWords(range.s, range.e)) + `<p class="dm-sub">${fmtMin(range.e - range.s)}, nothing planned here</p>${rangeRowHTML(range, p)}`; } }
-  else if (kind === 'evt') {
-    const b = lay.stops.find(x => x.ev?.id === ids[0]);
-    if (b) {
-      at = (b.s + b.e) / 2;
-      body = menuHead(b.ev.title) + `<p class="dm-sub">${rangeWords(b.s, b.e)}, from your calendar</p>
-        <div class="dm-row"><button class="btn ghost" data-act="sel-delete">Hide for today</button></div>`;
-    }
-  } else if (kind === 'brk') {
+  else if (kind === 'brk') {
     const stops = lay.stops.filter(b => b.item && ids.includes(b.item.id));
     if (stops.length) { at = (stops[0].s + stops[stops.length - 1].e) / 2; body = breakMenuHTML(stops); }
   } else {
@@ -3623,7 +3281,7 @@ function renderLayer(enter) {
   const el = $('#layer'), L = state.layer;
   const t = L && L.type === 'detail' ? state.tasks.get(L.id) : null;
   const rec = L && L.type === 'record' ? state.records.get(L.id) : null;
-  if (!L || (L.type === 'detail' && !t) || (L.type === 'record' && !rec)) {
+  if (!L || (L.type === 'detail' && !t) || (L.type === 'record' && !rec) || (L.type === 'paste' && !state.paste)) {
     state.layer = null; el.hidden = true; el.innerHTML = '';
     document.body.classList.toggle('locked', state.focusOpen);
     setBehind();
@@ -3634,7 +3292,7 @@ function renderLayer(enter) {
   el.hidden = false;
   document.body.classList.add('locked');
   setBehind();
-  el.innerHTML = '<button class="scrim" data-act="close-layer" aria-label="Close" tabindex="-1"></button>' + (L.type === 'notes' ? notesHTML(enter) : L.type === 'debug' ? debugHTML(enter) : L.type === 'schedules' ? schedulesHTML(enter) : L.type === 'hours' ? hoursHTML(enter) : L.type === 'import' ? importHTML(enter) : ['gtasks', 'gcal', 'paste'].includes(L.type) ? gtHTML(enter) : L.type === 'add' ? addHTML(enter) : L.type === 'templates' ? templatesSheetHTML(enter) : L.type === 'look' ? lookHTML(enter) : L.type === 'record' ? recordHTML(rec, enter) : detailHTML(t, enter));
+  el.innerHTML = '<button class="scrim" data-act="close-layer" aria-label="Close" tabindex="-1"></button>' + (L.type === 'notes' ? notesHTML(enter) : L.type === 'debug' ? debugHTML(enter) : L.type === 'schedules' ? schedulesHTML(enter) : L.type === 'hours' ? hoursHTML(enter) : L.type === 'paste' ? pasteHTML(enter) : L.type === 'add' ? addHTML(enter) : L.type === 'templates' ? templatesSheetHTML(enter) : L.type === 'look' ? lookHTML(enter) : L.type === 'record' ? recordHTML(rec, enter) : detailHTML(t, enter));
   autosizeAll(el);
   // Redrawing replaces what had focus, so it goes back to the same field, or else to the sheet itself.
   const sheet = el.querySelector('[role="dialog"]');
@@ -3845,10 +3503,9 @@ function lookHTML(enter) {
     <p class="help" style="margin-top:8px">Auto matches your device.</p>
     <h3 class="label">Color</h3>
     <div class="swatches">${Object.entries(COLORS).map(([id, c]) => `<button class="swatch${color === id ? ' on' : ''}" data-act="look-color" data-v="${id}" aria-pressed="${color === id}"><i style="background:${c.light[0]}">${color === id ? ICON.check : ''}</i>${c.name}</button>`).join('')}</div>
-    <h3 class="label">Import</h3>
-    <p class="help">Bring in tasks from Google Tasks, or paste a list.</p>
-    <button class="btn ghost" data-act="open-import">Import tasks</button>
-    ${connectedHTML()}
+    <h3 class="label">Import a list</h3>
+    <p class="help">Paste a list from anywhere, and each line becomes a task.</p>
+    <button class="btn ghost" data-act="open-import">Import a list</button>
     ${Account.fb ? `<h3 class="label">Account</h3>
     ${Account.user
       ? `<p class="help">Signed in as ${esc(Account.user.email)}</p><button class="btn ghost" data-act="auth-signout">Sign out</button>`
@@ -5223,19 +4880,20 @@ function notesHTML(enter) {
   const list = [...state.notes.values()].sort((a, b) => b.createdAt - a.createdAt);
   return `${sheetOpen(enter, 'Notes')}${sheetHead('Notes')}
     <p class="help" style="margin-top:6px">Get a thought out of your head, then get back to work. Your timer keeps running.</p>
+    ${state.focusOpen ? '' : `<div class="dock-offer">${ICON.notes}<span><b>Keep your notes on the page</b><small>Dock them above the add box on My tasks. You can also drag the Notes button there.</small></span><button class="btn small" data-act="notes-dock">Dock</button></div>`}
     <form class="notes-add" id="note-form">
       <textarea id="note-new" class="text-input note-input" rows="1" placeholder="Write a thought, then press Enter" aria-label="New note">${esc(state.noteDraft || '')}</textarea>
       <button type="submit" class="btn primary">Save</button>
     </form>
     ${list.length ? `<ul class="notes">${notesListHTML(list)}</ul>` : '<p class="help" style="margin-top:16px">Nothing here yet. On a computer, press N anywhere in Paced to open this.</p>'}
-    <p class="help" style="margin-top:14px">Tip: drag the Notes button above the add box on My tasks to keep your notes there.</p>
+
   </section>`;
 }
 /* ----- tester notes panel ----- */
 // What was on screen, in words, for a tester's note.
 function screenWords() {
   const m = state.meta, a = m.session?.active, L = state.layer;
-  if (L && L.type !== 'debug') return { detail: 'Task details', add: 'New task', notes: 'Notes', schedules: 'Schedules', hours: 'Work hours', import: 'Import', gtasks: 'Google Tasks', gcal: 'Google Calendar', paste: 'Paste a list', look: 'Settings', record: 'Session summary' }[L.type] || L.type;
+  if (L && L.type !== 'debug') return { detail: 'Task details', add: 'New task', notes: 'Notes', schedules: 'Schedules', hours: 'Work hours', paste: 'Import a list', look: 'Settings', record: 'Session summary' }[L.type] || L.type;
   if (state.focusOpen) {
     if (m.brk) return 'Timer: on a break';
     if (!a) return 'Timer: between steps';
@@ -6035,7 +5693,6 @@ function swapTask(taskId) {
 }
 
 function deleteSelected() {
-  if (daySel?.kind === 'evt') { hideEvent(daySel.ids[0]); return; }
   const p = dayPlan(), ids = daySel?.ids || [], breaks = daySel?.kind === 'brk';
   daySel = null;
   const what = ids.length === 1 ? (breaks ? 'Break deleted' : 'Removed from today') : `${ids.length} ${breaks ? 'breaks deleted' : 'tasks removed from today'}`;
@@ -6476,18 +6133,11 @@ document.addEventListener('click', e => {
     case 'draft-split': state.draft.split = true; renderLayer(); $('#draft-step').focus(); break;
     case 'draft-unsplit': state.draft.split = false; renderLayer(); $('#new-min').focus(); break;
     case 'open-import': openImport(); break;
-    case 'open-gtasks': openGoogle('gtasks'); break;
-    case 'open-paste': openPaste(); break;
+    case 'paste-pick': pastePick(+b.dataset.i); break;
+    case 'paste-all': pasteAll(); break;
+    case 'paste-add': pasteAdd(); break;
     case 'paste-next': pasteNext(); break;
     case 'paste-back': pasteBack(); break;
-    case 'gt-connect': connectGoogle(); break;
-    case 'gt-pick': gtPick(id); break;
-    case 'gt-all': gtPickList(id); break;
-    case 'gt-add': gtAdd(); break;
-    case 'cal-open': openCalendar(); break;
-    case 'cal-choose': openGoogle('gcal'); break;
-    case 'cal-off': turnOffCalendar(); break;
-    case 'cal-pick': pickEvent(id); break;
     case 'auth-switch': state.auth.mode = state.auth.mode === 'signup' ? 'signin' : 'signup'; render(); break;
     case 'auth-guest': Account.continueAsGuest(); render(); break;
     case 'auth-show': state.auth.mode = 'signin'; Account.showSignIn(); renderLayer(); render(); break;
@@ -6548,6 +6198,7 @@ document.addEventListener('click', e => {
     case 'col-close': setCols(boardCols().filter(x => (x || '') !== (v || ''))); render(); break;
     case 'done-toggle': { const k = v || ''; if (state.doneOpen.has(k)) state.doneOpen.delete(k); else state.doneOpen.add(k); remember(DONE_KEY, JSON.stringify([...state.doneOpen])); render(); $(`[data-act="done-toggle"][data-v="${k}"]`)?.focus(); break; }
     case 'notes-undock': setNotesDock(false); break;
+    case 'notes-dock': state.layer = null; renderLayer(); setNotesDock(true); toast('Notes are docked above the add box. × puts them back.'); break;
     case 'group-ungroup': ungroup(openTasks().filter(t => t.group === id && !t.study).map(t => t.id)); break;
     case 'add-steps': openDetail(id, true); break;
     case 'complete-task': completeTask(id); break;
@@ -6817,7 +6468,7 @@ document.addEventListener('input', e => {
   }
   else if (el.id === 'ms-name') state.msName = el.value;
   else if (el.id === 'auth-email') state.auth.email = el.value;
-  else if (el.id === 'paste-text') state.gt.text = el.value;
+  else if (el.id === 'paste-text') { state.paste.text = el.value; if (state.paste.err && el.value.trim()) { state.paste.err = ''; $('#layer .err')?.remove(); } }
   else if (el.id === 'sched-name') state.schedName = el.value;
   else if (el.id === 'quick-input') { state.quick = el.value; $('#quick-hint').innerHTML = quickHint(el.value); }
   else if (el.id === 'new-min') state.draft.min = parseMin(el.value);
@@ -6945,6 +6596,7 @@ document.addEventListener('keydown', e => {
   // N opens Notes from anywhere, unless you're typing somewhere else.
   if (e.key.toLowerCase() === 'n' && !e.metaKey && !e.ctrlKey && !e.altKey && !state.layer && state.ready && Store.mode !== 'signin' && !el.closest?.('input, textarea, select, [contenteditable]')) { e.preventDefault(); openNotes(); return; }
   if (e.key === 'Enter' && !e.shiftKey && el.id === 'note-new') { e.preventDefault(); saveNewNote(); return; }
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && el.id === 'paste-text') { e.preventDefault(); pasteNext(); return; }
   if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && state.layer?.type === 'add') { e.preventDefault(); saveNew(); return; }
   if (e.key === 'Enter') {
     if (el.id === 'new-title') { e.preventDefault(); ($('#new-min') || $('#draft-step')).focus(); return; }
@@ -7369,7 +7021,6 @@ function tick() {
   dropFinishedStep();
   checkAway();
   trackUnseen(state.meta.session?.active, now);
-  tickCalendar();
   if (backWaiting) { backWaiting = false; backFromIdle(); }
   watchIdle();
   watchCheckIn();
