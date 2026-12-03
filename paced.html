@@ -354,10 +354,6 @@ body.wide-board .app, body.wide-board .topbar { max-width: min(100%, calc(var(--
 .done-drop .done-row[aria-expanded="true"] svg { transform: rotate(180deg); }
 .done-list .task-title { color: var(--muted); text-decoration: line-through; }
 .done-list .task.plain { cursor: default; }
-.dock-offer { display: flex; align-items: center; gap: 10px; margin: 12px 0 4px; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); }
-.dock-offer > svg { flex: none; color: var(--accent); }
-.dock-offer > span { flex: 1; min-width: 0; display: grid; gap: 1px; }
-.dock-offer small { color: var(--muted); font-size: 13px; }
 .notes-dock { display: grid; gap: 8px; margin: 0 0 12px; padding: 12px 14px; border-radius: var(--r); background: var(--surface); box-shadow: var(--shadow); }
 .nd-head { display: flex; align-items: center; gap: 8px; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .nd-head svg { color: var(--accent); }
@@ -4880,7 +4876,6 @@ function notesHTML(enter) {
   const list = [...state.notes.values()].sort((a, b) => b.createdAt - a.createdAt);
   return `${sheetOpen(enter, 'Notes')}${sheetHead('Notes')}
     <p class="help" style="margin-top:6px">Get a thought out of your head, then get back to work. Your timer keeps running.</p>
-    ${state.focusOpen ? '' : `<div class="dock-offer">${ICON.notes}<span><b>Keep your notes on the page</b><small>Dock them above the add box on My tasks. You can also drag the Notes button there.</small></span><button class="btn small" data-act="notes-dock">Dock</button></div>`}
     <form class="notes-add" id="note-form">
       <textarea id="note-new" class="text-input note-input" rows="1" placeholder="Write a thought, then press Enter" aria-label="New note">${esc(state.noteDraft || '')}</textarea>
       <button type="submit" class="btn primary">Save</button>
@@ -6198,7 +6193,6 @@ document.addEventListener('click', e => {
     case 'col-close': setCols(boardCols().filter(x => (x || '') !== (v || ''))); render(); break;
     case 'done-toggle': { const k = v || ''; if (state.doneOpen.has(k)) state.doneOpen.delete(k); else state.doneOpen.add(k); remember(DONE_KEY, JSON.stringify([...state.doneOpen])); render(); $(`[data-act="done-toggle"][data-v="${k}"]`)?.focus(); break; }
     case 'notes-undock': setNotesDock(false); break;
-    case 'notes-dock': state.layer = null; renderLayer(); setNotesDock(true); toast('Notes are docked above the add box. × puts them back.'); break;
     case 'group-ungroup': ungroup(openTasks().filter(t => t.group === id && !t.study).map(t => t.id)); break;
     case 'add-steps': openDetail(id, true); break;
     case 'complete-task': completeTask(id); break;
@@ -6709,9 +6703,11 @@ const TOUR = [
       const a = row.getBoundingClientRect(), z = { l: side.left, t: side.top, w: side.width, h: Math.min(side.height, 260), text: '' };
       return tdrag({ x: a.left + a.width * .5, y: a.top + a.height / 2 }, { x: side.left + side.width / 2, y: side.top + Math.min(120, side.height / 2) }, row.querySelector('.task-title').textContent, { zone: z });
     } },
-  { view: 'home', at: '[data-act="open-notes"]', title: 'Notes', text: 'Catch a thought without losing your place. Press N anywhere to write one, or drag this button above the add box to keep your notes on the page.',
+  { view: 'home', at: '[data-act="open-notes"]', title: 'Notes', text: 'Catch a thought without losing your place. Press N anywhere to write one. To keep your notes on the page, drag this button above the add box and let go: they dock there. × on them puts them back.',
     demo() {
-      const b = tbox('[data-act="open-notes"]'), z = !state.notesDock && notesZone(); if (!b) return null;
+      const b = tbox('[data-act="open-notes"]'), d = state.notesDock && tbox('#notes-dock'); if (!b) return null;
+      // Already docked: the move still ends on the spot where they sit.
+      const z = d ? { l: d.left, t: d.top, w: d.width, h: Math.min(d.height, 120) } : notesZone();
       if (!z) return tclick(b);
       return tdrag({ x: b.left + b.width / 2, y: b.top + b.height / 2 }, { x: z.l + z.w / 2, y: z.t + z.h / 2 }, 'Notes', { zone: { ...z, text: 'Keep Notes here' } });
     } },
@@ -6791,20 +6787,33 @@ function drawTour(focus) {
       <p>${esc(s.text)}</p>
       <div class="tour-acts"><button class="link small" data-tour="skip">Skip tour</button><span class="row-actions">${k ? '<button class="btn ghost small" data-tour="back">Back</button>' : ''}<button class="btn primary small" data-tour="next">${last ? 'Done' : 'Next'}</button></span></div>
     </section>`;
-  // The box goes below the part, or above it, or beside it; on a small screen, at whichever end of the screen is free.
+  // The pointer's moves are worked out from where things are now, before the box is placed, so the box can keep clear of them.
+  let frames = null;
+  try { frames = s.demo ? s.demo() : null; } catch (e) { frames = null; }
+  tour.frames = frames && frames.length > 1 ? frames : null;
+  let act = null; // the area the pointer acts in: everywhere it goes, and anything it shows
+  if (tour.frames) {
+    const xs = [], ys = [], add = (l, t, w = 0, h = 0) => { xs.push(l, l + w); ys.push(t, t + h); };
+    for (const f of tour.frames) {
+      add(f.x - 10, f.y - 10, f.ghost ? 230 : 34, f.ghost ? 60 : 40);
+      for (const z of [f.zone, f.bar, ...(f.marks || [])]) if (z) add(z.l, z.t, z.w, z.h);
+      if (f.line) add(f.line.l, f.line.t, f.line.w, 3);
+    }
+    act = { l: Math.min(...xs) - 8, t: Math.min(...ys) - 8, r: Math.max(...xs) + 8, b: Math.max(...ys) + 8 };
+  }
+  // The box goes below the part, or above it, or beside it, out of the pointer's way; on a small screen, at whichever end of the screen is free.
   const card = box.querySelector('.tour-card'), cw = card.offsetWidth, ch = card.offsetHeight, cx = (r.l + r.r) / 2, cy = (r.t + r.b) / 2;
   const across = x => clamp(x - cw / 2, edge, vw - cw - edge), down = y => clamp(y - ch / 2, edge, vh - ch - edge);
   const spots = [[across(cx), r.b + gap], [across(cx), r.t - gap - ch], [r.r + gap, down(cy)], [r.l - gap - cw, down(cy)]];
-  let [x, y] = spots.find(([x, y]) => x >= edge && y >= edge && x + cw <= vw - edge && y + ch <= vh - edge) || [across(cx), cy > vh / 2 ? edge : vh - ch - edge];
+  if (act) spots.push([across(cx), act.b + 16], [across(cx), act.t - 16 - ch], [act.r + 16, down(cy)], [act.l - 16 - cw, down(cy)], [across(cx), vh - ch - edge], [across(cx), edge]);
+  const fits = ([x, y]) => x >= edge && y >= edge && x + cw <= vw - edge && y + ch <= vh - edge;
+  const clear = ([x, y]) => !act || x + cw <= act.l || x >= act.r || y + ch <= act.t || y >= act.b;
+  let [x, y] = spots.find(p => fits(p) && clear(p)) || spots.find(fits) || [across(cx), cy > vh / 2 ? edge : vh - ch - edge];
   card.style.left = x + 'px'; card.style.top = y + 'px';
   // The line runs from the nearest edge of the part to the nearest edge of the box.
   const c = { x: x + cw / 2, y: y + ch / 2 }, from = { x: clamp(c.x, r.l, r.r), y: clamp(c.y, r.t, r.b) }, to = { x: clamp(from.x, x, x + cw), y: clamp(from.y, y, y + ch) };
   box.querySelector('#tour-line').setAttribute('d', `M${from.x} ${from.y}L${to.x} ${to.y}`);
   const dot = box.querySelector('#tour-dot'); dot.setAttribute('cx', from.x); dot.setAttribute('cy', from.y);
-  // The pointer layer goes on top, and its moves are worked out from where things are now.
-  let frames = null;
-  try { frames = s.demo ? s.demo() : null; } catch (e) { frames = null; }
-  tour.frames = frames && frames.length > 1 ? frames : null;
   if (tour.frames) {
     box.insertAdjacentHTML('beforeend', `<div class="td" aria-hidden="true"><div class="td-zone"></div><div class="td-bar"></div><div class="td-marks"></div><div class="td-line"></div><div class="td-marq"></div><div class="td-ghost"></div><span class="td-key"></span>
       <svg class="td-cursor" width="22" height="26" viewBox="0 0 22 26"><circle class="td-ring" cx="3" cy="3" r="10"/><path d="M2.5 2.5v18.2l4.6-4.4 3 7 3.2-1.4-3-6.8 6.4-.3z"/></svg></div>`);
