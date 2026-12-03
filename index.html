@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style></head><body><script src="firebase-config.js"></script>
-<script>window.PACED_BUILT = '2026-12-03 20:24 UTC';</script>
+<script>window.PACED_BUILT = '2026-12-03 20:27 UTC';</script>
 <meta charset="utf-8">
 <title>Paced</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -473,7 +473,17 @@ body.locked .sel-lines { display: none; }
 .side-list li:nth-child(n+4) { display: none; } /* on a phone the first few are enough */
 .side-task { cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .side-task { width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 8px 10px; border: none; border-radius: 8px; background: var(--surface); color: var(--ink); text-align: left; font-size: 14px; font-weight: 600; }
-.side-task > span { min-width: 0; overflow-wrap: anywhere; }
+.side-task > .side-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+/* Like a task in your list: it answers the pointer, and a grip shows it can be dragged out */
+.side-task { align-items: center; gap: 6px; padding-left: 4px; transition: background .12s, box-shadow .12s, transform .12s; }
+.side-grip { flex: none; width: 14px; display: grid; place-items: center; color: var(--muted); opacity: 0; transition: opacity .12s; }
+.side-task:hover, .side-task:focus-visible { background: var(--accent-soft); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent), 0 3px 10px rgba(20, 24, 28, .12); }
+.side-task:hover .side-grip, .side-task:focus-visible .side-grip { opacity: .8; }
+.side-task:active { cursor: grabbing; transform: scale(.99); }
+.side-task.moving { opacity: .4; }
+@media (hover: none) { .side-grip { opacity: .5; } }
+@media (min-width: 1040px) { .side-task { background: var(--bg); } }
+.task.plain:not(.done-task):not(.selected):hover { background: color-mix(in srgb, var(--accent-soft) 45%, var(--surface)); }
 .side-task small { flex: none; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
 .side-task .dot { display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: var(--accent); animation: pulse 1.6s ease-in-out infinite; }
 .side-drop { display: none; margin: 0; padding: 12px; border: 1px dashed var(--accent); border-radius: 10px; color: var(--accent); font-size: 13px; font-weight: 600; text-align: center; }
@@ -2361,7 +2371,7 @@ function sideHTML() {
     <div class="side-head">${ICON.book}<h2>Study</h2>${list.length ? `<span class="count">${list.length}</span>` : ''}</div>
     <p class="side-sub">${list.length ? homeSub(list) : 'For big tasks you break into small, timed steps.'}</p>
     ${list.length ? `<ul class="side-list">${list.map(t => `<li><button class="side-task" data-act="side-open" data-id="${t.id}" data-drag="studytask" title="Open it in Study Mode, or drag it into a list to make it a plain task again">
-      <span>${a?.taskId === t.id ? '<span class="dot" aria-hidden="true"></span>' : ''}${esc(t.title)}</span><small>${esc(minWords(t))}</small></button></li>`).join('')}</ul>` : ''}
+      <span class="side-grip" aria-hidden="true">${ICON.grip}</span><span class="side-name">${a?.taskId === t.id ? '<span class="dot" aria-hidden="true"></span>' : ''}${esc(t.title)}</span><small>${esc(minWords(t))}</small></button></li>`).join('')}</ul>` : ''}
     <p class="side-drop" aria-hidden="true">Drop a task here to make it a Study task${list.length ? ', or drag one out to put it back' : ''}</p>
     <button class="btn primary side-go" data-act="show-study">${ICON.book}Open Study Mode</button>
   </div>`;
@@ -5765,6 +5775,7 @@ function liftMove(p, x, y) {
   if (d.drag === 'studytask') {
     if (running(d.id)) { toast('Stop the timer on it first.'); return; }
     drag = { type: 'move', ids: [d.id], fromStudy: true, gid: null, title: state.tasks.get(d.id)?.title, x, y, x0: x, y0: y };
+    p.src.classList.add('moving');
     try { document.body.setPointerCapture(p.id); } catch (e) {}
     document.body.classList.add('dragging');
     if (p.touch) { try { navigator.vibrate && navigator.vibrate(10); } catch (e) {} }
