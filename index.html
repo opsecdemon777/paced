@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style></head><body><script src="firebase-config.js"></script>
-<script>window.PACED_BUILT = '2026-12-03 20:27 UTC';</script>
+<script>window.PACED_BUILT = '2026-12-03 20:28 UTC';</script>
 <meta charset="utf-8">
 <title>Paced</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -2210,7 +2210,9 @@ const LIST_KEY = 'paced:list'; // which list you're on is for each device
 try { state.listId = localStorage.getItem(LIST_KEY) || null; } catch (e) { state.listId = null; }
 const BOARD_KEY = 'paced:board', NOTES_DOCK_KEY = 'paced:notesdock', DONE_KEY = 'paced:doneopen'; // how the page is laid out is for each device
 try { state.cols = JSON.parse(localStorage.getItem(BOARD_KEY) || '[]'); } catch (e) { state.cols = []; }
-try { state.notesDock = localStorage.getItem(NOTES_DOCK_KEY) === '1'; } catch (e) { state.notesDock = false; }
+// Notes dock on My tasks, in Study Mode, or both, each on its own. Docked before there was a choice means My tasks.
+try { const v = localStorage.getItem(NOTES_DOCK_KEY); state.notesDock = v === '1' ? { home: true } : JSON.parse(v || '{}') || {}; } catch (e) { state.notesDock = {}; }
+const notesDocked = (v = state.view) => (v === 'home' || v === 'study') && !!state.notesDock[v];
 try { state.doneOpen = new Set(JSON.parse(localStorage.getItem(DONE_KEY) || '[]')); } catch (e) { state.doneOpen = new Set(); }
 const remember = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 const listKey = id => id || ''; // My tasks is ''
@@ -2246,7 +2248,7 @@ function colHTML(id, main, multi) {
     : `<button class="col-name col-go" data-act="list-go" data-v="${id || ''}" title="Make this your main list">${esc(name)}</button>`;
   return `<section class="col${main ? ' main' : ''}" data-list="${id || ''}">
     <div class="col-head">${head}${multi && !main ? `<button class="icon-btn" data-act="col-close" data-v="${id || ''}" title="Stop showing it here" aria-label="Stop showing ${esc(name)} here">${ICON.x}</button>` : ''}</div>
-    ${main && state.notesDock ? notesDockHTML() : ''}
+    ${main && notesDocked('home') ? notesDockHTML() : ''}
     ${main ? quickHTML(false) : `<form class="quick-add col-add" data-list="${id || ''}"><input class="text-input" placeholder="Add to ${esc(name)}" autocomplete="off" aria-label="Add a task to ${esc(name)}"><button type="submit" class="btn">${ICON.plus}Add</button></form>`}
     <ul class="tasks plain-list${list.length ? '' : ' none'}" data-list="${id || ''}">${listHTML(list)}</ul>
     ${!list.length && main && !multi ? `<section class="empty">
@@ -2291,9 +2293,11 @@ function notesDockHTML() {
     ${list.length ? `<ul class="notes">${notesListHTML(list)}</ul>` : ''}
   </section>`;
 }
+// Docks or undocks Notes in the mode you're in. Anywhere else, docking goes to My tasks.
 function setNotesDock(on) {
-  state.notesDock = on; remember(NOTES_DOCK_KEY, on ? '1' : '0');
-  if (on && state.view !== 'home') state.view = 'home';
+  if (on && state.view !== 'home' && state.view !== 'study') state.view = 'home';
+  state.notesDock = { ...state.notesDock, [state.view]: on };
+  remember(NOTES_DOCK_KEY, JSON.stringify(state.notesDock));
   render();
   if (on) $('#note-new')?.focus();
 }
@@ -2348,11 +2352,12 @@ function homeSub(list) {
 // Study Mode: big tasks, broken into timed steps, with Next up and the day's timeline above them.
 function studyHTML() {
   const list = studyTasks(), lay = list.length ? layoutDay() : null;
+  const dock = notesDocked('study') ? notesDockHTML() : '';
   return `<div class="title-row"><h1>Study tasks</h1></div>
-  ${list.length ? `${quickHTML(true)}
+  ${list.length ? `${dock}${quickHTML(true)}
   <ul class="tasks">${list.map(t => taskHTML(t, lay)).join('')}</ul>` : `
   <p class="sub">No Study tasks yet</p>
-  ${quickHTML(true)}
+  ${dock}${quickHTML(true)}
   <section class="empty">
     <h2>Study tasks are for the big things</h2>
     <ol class="how-list">
@@ -4862,7 +4867,7 @@ function closeLayer() {
 /* ----- notes: anything you want to keep, saved with your tasks ----- */
 // Notes are for getting a thought out of your head mid-step, so the box to type in comes first and the timer keeps going.
 function openNotes() {
-  if (state.notesDock && !state.focusOpen && !state.layer) { if (state.view !== 'home') { state.view = 'home'; render(); } const n = $('#note-new'); n?.scrollIntoView({ block: 'center' }); n?.focus(); return; }
+  if (notesDocked() && !state.focusOpen && !state.layer) { const n = $('#note-new'); n?.scrollIntoView({ block: 'center' }); n?.focus(); return; }
   state.layer = { type: 'notes' };
   renderLayer(true);
   $('#note-new')?.focus();
@@ -5861,7 +5866,7 @@ function showZone(el, rect) {
 }
 // The band above the add box where Notes docks.
 function notesZone() {
-  const q = $('#main .col.main .quick-add'); if (!q) return null;
+  const q = $(state.view === 'study' ? '#main #quick-add' : '#main .col.main .quick-add'); if (!q) return null;
   const b = q.getBoundingClientRect();
   return { l: b.left, t: b.top - 64, w: b.width, h: 58, text: 'Keep Notes here' };
 }
@@ -6065,7 +6070,7 @@ document.addEventListener('pointerdown', e => {
   const touch = e.pointerType === 'touch';
   // The Notes button drags onto the page, from any screen; a list's name drags beside your list.
   const other = el.closest('[data-drag="notes"], [data-drag="notesdock"], [data-list-chip]');
-  if (other && !el.closest('.nd-head button') && (state.view === 'home' || other.dataset.drag === 'notes')) {
+  if (other && !el.closest('.nd-head button') && (state.view === 'home' || other.dataset.drag === 'notes' || other.dataset.drag === 'notesdock')) {
     press = { id: e.pointerId, x: e.clientX, y: e.clientY, src: other, touch, now: false, other: true };
     if (touch) press.timer = setTimeout(() => { if (press) lift(press, press.x, press.y); }, LONG_PRESS_MS);
     return;
@@ -6718,7 +6723,7 @@ const TOUR = [
     } },
   { view: 'home', at: '[data-act="open-notes"]', title: 'Notes', text: 'Catch a thought without losing your place. Press N anywhere to write one. To keep your notes on the page, drag this button above the add box and let go: they dock there. × on them puts them back.',
     demo() {
-      const b = tbox('[data-act="open-notes"]'), d = state.notesDock && tbox('#notes-dock'); if (!b) return null;
+      const b = tbox('[data-act="open-notes"]'), d = notesDocked('home') && tbox('#notes-dock'); if (!b) return null;
       // Already docked: the move still ends on the spot where they sit.
       const z = d ? { l: d.left, t: d.top, w: d.width, h: Math.min(d.height, 120) } : notesZone();
       if (!z) return tclick(b);
