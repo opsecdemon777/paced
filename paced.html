@@ -1180,6 +1180,38 @@ button.check:hover > span { border-color: var(--accent); color: var(--accent); }
 .tblock.live:not(.cont) { box-shadow: inset 3px 0 0 var(--accent), 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
 .rail-wrap { box-shadow: var(--edge); }
 
+/* Spacing for the larger type: text keeps clear of the boxes, buttons and cards around it */
+.col-head { margin: 6px 0 14px; }
+.title-row { margin-bottom: 14px; }
+.title-row + .sub { margin: -8px 0 16px; }
+.quick-add { margin-bottom: 8px; }
+.quick-foot { margin: 0 0 14px 6px; }
+.quick-hint { line-height: 1.45; }
+.label { margin: 26px 0 8px; }
+.sheet h2 + .sub, .sheet-head + .sub, .sheet-head + .help { margin-top: 8px; }
+.help { line-height: 1.5; }
+.seg + .help, .seg + p, .swatches + .help { margin-top: 12px !important; }
+.seg { margin-bottom: 10px; }
+.section-head { margin: 32px 0 12px; }
+.perf { margin-top: 0; }
+.day-head + .day-sum, .day-sum { margin-bottom: 8px; }
+.rail-wrap { margin-top: 12px; }
+.sheet-foot .row-actions { gap: 10px 16px; flex-wrap: wrap; }
+.sheet-foot .row-actions .link { padding: 8px 4px; }
+.next-card .task-meta { margin-top: 2px; }
+.next-text { gap: 4px; }
+.side-in { gap: 10px; }
+.side-sub { margin-bottom: 2px; }
+.panel-head { margin-bottom: 4px; }
+.tpl-tip { margin-bottom: 16px; }
+.dm-label, .sel-menu .dm-label { margin: 8px 0 2px; }
+.sel-acts { margin-top: 8px; padding-top: 12px; }
+.task-meta { row-gap: 3px; }
+.task-body { gap: 4px; }
+.empty { gap: 14px; }
+.stat { padding: 16px 18px; gap: 4px; }
+.how-list { gap: 8px; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
