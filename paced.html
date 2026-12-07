@@ -2334,7 +2334,7 @@ function pasteHTML(enter) {
 // The places you can go sit together on the right. Completed tasks are at the end of your list, where you finish them.
 function topbarHTML() {
   return `<div class="brand-row"><div class="brand">${ICON.mark}<span class="brand-name">Paced</span></div>
-    <div class="row-actions"><button class="btn ghost small" data-act="open-notes" data-drag="notes" title="Jot down a thought (press N). Drag it above the add box to keep notes there" aria-label="Notes${noteCount() ? `, ${noteCount()}` : ''}">${ICON.notes}<span class="notes-word">Notes</span>${noteCount() ? `<span class="count">${noteCount()}</span>` : ''}</button>
+    <div class="row-actions"><button class="btn ghost small" data-act="open-notes" data-drag="notes" title="Jot down a thought (press N). Drag it above your lists to keep notes there" aria-label="Notes${noteCount() ? `, ${noteCount()}` : ''}">${ICON.notes}<span class="notes-word">Notes</span>${noteCount() ? `<span class="count">${noteCount()}</span>` : ''}</button>
     <button class="btn ghost small" data-act="show-history">History</button>
     <button class="icon-btn" data-act="open-look" title="Settings" aria-label="Settings">${ICON.gear}</button></div></div>
     ${state.view === 'study' ? `<div class="mode-row"><button class="btn ghost small" data-act="show-home">${ICON.back}My tasks</button><span class="mode-name">${ICON.book}Study Mode</span></div>` : ''}`;
@@ -2569,7 +2569,7 @@ function homeHTML() {
   const cols = boardCols();
   document.body.classList.toggle('wide-board', cols.length > 1);
   document.body.style.setProperty('--board-cols', cols.length);
-  return `${listsBarHTML(cols)}
+  return `${notesDocked('home') ? notesDockHTML() : ''}${listsBarHTML(cols)}
   <div class="board${cols.length > 1 ? ' multi' : ''}" style="--cols:${cols.length}">${cols.map(id => colHTML(id, id === state.listId, cols.length > 1)).join('')}</div>
   ${savedLine()}`;
 }
@@ -2588,7 +2588,6 @@ function colHTML(id, main, multi) {
     : `<button class="col-name col-go" data-act="list-go" data-v="${id || ''}" title="Make this your main list">${esc(name)}</button>`;
   return `<section class="col${main ? ' main' : ''}" data-list="${id || ''}">
     <div class="col-head">${head}${multi && !main ? `<button class="icon-btn" data-act="col-close" data-v="${id || ''}" title="Stop showing it here" aria-label="Stop showing ${esc(name)} here">${ICON.x}</button>` : ''}</div>
-    ${main && notesDocked('home') ? notesDockHTML() : ''}
     ${main ? quickHTML(false) : `<form class="quick-add col-add" data-list="${id || ''}"><button type="submit" class="add-plus" title="Add it" aria-label="Add">${ICON.plus}</button><input class="text-input" placeholder="Add to ${esc(name)}" autocomplete="off" aria-label="Add a task to ${esc(name)}"></form>`}
     <ul class="tasks plain-list${list.length ? '' : ' none'}" data-list="${id || ''}">${listHTML(list)}</ul>
     ${!list.length && main && !multi ? `<section class="empty">
@@ -2623,7 +2622,7 @@ function doneRowHTML(t) {
   </li>`;
 }
 
-/* ----- notes, docked above the add box: drag the Notes button there, and its name away (or ×) to put it back ----- */
+/* ----- notes, docked above your lists (in Study Mode, above the add box): drag the Notes button there, and its name away (or ×) to put it back ----- */
 function notesDockHTML() {
   const list = [...state.notes.values()].sort((a, b) => b.createdAt - a.createdAt);
   return `<section class="notes-dock" id="notes-dock" aria-label="Notes">
@@ -6204,9 +6203,9 @@ function showZone(el, rect) {
   z.style.cssText = `left:${rect.l}px;top:${rect.t}px;width:${rect.w}px;height:${rect.h}px`;
   z.textContent = rect.text;
 }
-// The band above the add box where Notes docks.
+// The band where Notes docks: above your lists on My tasks, so opening another list never moves them; above the add box in Study Mode.
 function notesZone() {
-  const q = $(state.view === 'study' ? '#main #quick-add' : '#main .col.main .quick-add'); if (!q) return null;
+  const q = $(state.view === 'study' ? '#main #quick-add' : '#main .lists-bar'); if (!q) return null;
   const b = q.getBoundingClientRect();
   return { l: b.left, t: b.top - 64, w: b.width, h: 58, text: 'Keep Notes here' };
 }
@@ -7079,7 +7078,7 @@ const TOUR = [
       const a = row.getBoundingClientRect(), z = { l: side.left, t: side.top, w: side.width, h: Math.min(side.height, 260), text: '' };
       return tdrag({ x: a.left + a.width * .5, y: a.top + a.height / 2 }, { x: side.left + side.width / 2, y: side.top + Math.min(120, side.height / 2) }, row.querySelector('.task-title').textContent, { zone: z });
     } },
-  { view: 'home', at: '[data-act="open-notes"]', title: 'Notes', text: 'Catch a thought without losing your place. Press N anywhere to write one. To keep your notes on the page, drag this button above the add box and let go: they dock there. × on them puts them back.',
+  { view: 'home', at: '[data-act="open-notes"]', title: 'Notes', text: 'Catch a thought without losing your place. Press N anywhere to write one. To keep your notes on the page, drag this button above your lists and let go: they dock there, whichever list you open. × on them puts them back.',
     demo() {
       const b = tbox('[data-act="open-notes"]'), d = notesDocked('home') && tbox('#notes-dock'); if (!b) return null;
       // Already docked: the move still ends on the spot where they sit.
