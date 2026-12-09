@@ -4239,12 +4239,12 @@ function historyPageHTML() {
 
 /* ----- new task ----- */
 function draftStepsHTML() {
-  const steps = state.draft.steps;
+  const steps = state.draft.steps, shares = shareMin(state.draft.min, steps.map(s => s.est));
   if (!steps.length) return '';
   return `<ol class="steps">${steps.map((s, i) => `<li class="step">
     <span class="num">${i + 1}</span>
     <textarea class="step-title" rows="1" id="draft-t-${i}" data-draft="title" data-i="${i}" aria-label="Step ${i + 1} name">${esc(s.title)}</textarea>
-    <label class="min-field"><input type="number" id="draft-m-${i}" min="1" max="600" inputmode="numeric" data-draft="est" data-i="${i}" value="${s.est ?? ''}" aria-label="Minutes for step ${i + 1}"><span>min</span></label>
+    <label class="min-field"><input type="number" id="draft-m-${i}" min="1" max="600" inputmode="numeric" data-draft="est" data-i="${i}" value="${s.est ?? ''}"${!s.est && shares[i] ? ` placeholder="${shares[i]}"` : ''} aria-label="Minutes for step ${i + 1}"><span>min</span></label>
     <button class="icon-btn" data-act="draft-remove" data-i="${i}" title="Remove step" aria-label="Remove step ${i + 1}">${ICON.trash}</button>
   </li>`).join('')}</ol>`;
 }
@@ -4255,7 +4255,9 @@ function draftTotal() {
   const min = shared.reduce((a, x) => a + (x || 0), 0), miss = steps.filter(s => !s.est).length, left = shared.filter(x => !x).length;
   let txt = `${n} ${n === 1 ? 'step' : 'steps'}`;
   if (min) txt += ` · about ${fmtMin(min)} in total`;
-  if (miss && !left) txt += ` · ${miss === 1 ? 'the step' : `the ${miss} steps`} with no minutes ${miss === 1 ? 'gets' : 'share'} what’s left of ${fmtMin(state.draft.min)}`;
+  const own = steps.reduce((a, s) => a + (s.est || 0), 0);
+  if (miss && !left) txt += ` · ${own ? `${fmtMin(state.draft.min)} less the ${fmtMin(own)} on steps leaves ${fmtMin(state.draft.min - own)} for ` : `${fmtMin(state.draft.min)} shared by `}${miss === 1 ? 'the step with no minutes' : `the ${miss} steps with no minutes`}`;
+  else if (miss && state.draft.min && own) txt += ` · the steps’ own minutes already fill the ${fmtMin(state.draft.min)}, so ${miss === 1 ? 'the step' : 'the steps'} with no minutes ${miss === 1 ? 'counts' : 'count'} up`;
   else if (miss) txt += ` · ${miss === 1 ? '1 step has' : miss + ' steps have'} no minutes yet. That’s okay, you can add them later.`;
   return txt;
 }
@@ -4264,6 +4266,11 @@ function renderDraftSteps() {
   $('#draft-total').textContent = draftTotal();
   $('#draft-unsplit').hidden = state.draft.steps.length > 0; // once there are steps, the task is its steps
   autosizeAll($('#draft-steps'));
+}
+// The empty min boxes show what each step gets from the whole task's minutes.
+function draftShares() {
+  const shares = shareMin(state.draft.min, state.draft.steps.map(s => s.est));
+  document.querySelectorAll('[data-draft="est"]').forEach(el => { const x = shares[+el.dataset.i]; if (!el.value && x) el.placeholder = x; else el.removeAttribute('placeholder'); });
 }
 
 function addHTML(enter) {
@@ -4285,7 +4292,8 @@ function addHTML(enter) {
     <label class="label" for="new-notes">Description <span class="muted">(optional)</span></label>
     <textarea id="new-notes" class="text-input notes-box" rows="2" placeholder="Add details">${esc(state.draft.notes || '')}</textarea>
     ${state.draft.split || state.draft.steps.length ? `<label class="label" for="new-min">How long will it take in all? <span class="muted">(optional)</span></label>
-    <label class="min-field"><input id="new-min" type="number" min="1" max="600" inputmode="numeric" value="${state.draft.min ?? ''}" aria-label="Minutes the whole task will take"><span>min</span></label>
+    <label class="min-field"><input id="new-min" type="number" min="1" max="600" inputmode="numeric" value="${state.draft.min ?? ''}" aria-label="Minutes the whole task will take" aria-describedby="new-min-help"><span>min</span></label>
+    <p class="help" id="new-min-help" style="margin-top:8px">The whole task, counting steps that have their own minutes. Steps with none share what’s left.</p>
     <h3 class="label">Steps</h3>
     <p class="help">${from ? 'The minutes come from your template. Change any you like.' : 'Split the task into small pieces. For each one, guess how many minutes it will take.'}</p>
     <div id="draft-steps">${draftStepsHTML()}</div>
@@ -6849,7 +6857,7 @@ document.addEventListener('input', e => {
   else if (el.id === 'paste-text') { state.paste.text = el.value; if (state.paste.err && el.value.trim()) { state.paste.err = ''; $('#layer .err')?.remove(); } }
   else if (el.id === 'sched-name') state.schedName = el.value;
   else if (el.id === 'quick-input') { state.quick = el.value; $('#quick-hint').innerHTML = quickHint(el.value); }
-  else if (el.id === 'new-min') { state.draft.min = parseMin(el.value); const tot = $('#draft-total'); if (tot) tot.textContent = draftTotal(); }
+  else if (el.id === 'new-min') { state.draft.min = parseMin(el.value); const tot = $('#draft-total'); if (tot) { tot.textContent = draftTotal(); draftShares(); } }
   else if (el.id === 'new-title') { state.draft.title = el.value; if (el.value.trim()) $('#new-err').hidden = true; }
   else if (el.id === 'new-notes') { state.draft.notes = el.value; autosize(el); }
   else if (el.id === 'split-name' && state.ask) state.ask.name = el.value;
@@ -6858,6 +6866,7 @@ document.addEventListener('input', e => {
     const d = state.draft.steps[+el.dataset.i]; if (!d) return;
     if (el.dataset.draft === 'title') d.title = el.value; else { d.est = parseMin(el.value); delete d.real; }
     $('#draft-total').textContent = draftTotal();
+    draftShares();
   }
 });
 
