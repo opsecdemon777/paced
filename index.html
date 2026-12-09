@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style></head><body><script src="firebase-config.js"></script>
-<script>window.PACED_BUILT = '2026-12-09 19:32 UTC';</script>
+<script>window.PACED_BUILT = '2026-12-09 19:40 UTC';</script>
 <meta charset="utf-8">
 <title>Paced</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1220,7 +1220,7 @@ button.check:hover > span { border-color: var(--accent); color: var(--accent); }
 .how-list { gap: 8px; }
 
 /* Presentation mode's bar, above everything else on the page */
-.pres-bar { position: relative; z-index: 22; display: flex; align-items: center; justify-content: space-between; gap: 8px 14px; flex-wrap: wrap; padding: 8px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); background: var(--ink); color: var(--bg); font-size: var(--fs-sm); line-height: 1.4; }
+.pres-bar { position: relative; z-index: 56; display: flex; align-items: center; justify-content: space-between; gap: 8px 14px; flex-wrap: wrap; padding: 8px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); background: var(--ink); color: var(--bg); font-size: var(--fs-sm); line-height: 1.4; }
 .pres-text { min-width: 0; flex: 1 1 260px; }
 .pres-text b { font-weight: 700; margin-right: 4px; }
 .pres-more { opacity: .78; }
@@ -1229,6 +1229,11 @@ button.check:hover > span { border-color: var(--accent); color: var(--accent); }
 .pres-bar .pres-yes { background: var(--bg); color: var(--ink); }
 .pres-bar .pres-no { background: transparent; color: var(--bg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bg) 35%, transparent); }
 .pres-bar :focus-visible { outline-color: var(--bg); }
+.pres-bar .pres-hide { min-width: 32px; padding: 0 10px; }
+/* Hidden, the bar leaves a small tab at the top of the page to bring it back. */
+.pres-tab { position: absolute; top: 0; left: 50%; z-index: 56; width: 52px; height: 18px; margin-left: -26px; display: grid; place-items: center; padding: 0; border: none; border-radius: 0 0 9px 9px; background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(0, 0, 0, .22); opacity: .75; cursor: pointer; transition: opacity .15s, height .15s; }
+.pres-tab:hover, .pres-tab:focus-visible { opacity: 1; height: 22px; }
+.pres-tab[hidden] { display: none; }
 @media (max-width: 600px) { .pres-more { display: none; } .pres-text { flex-basis: auto; } }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1237,6 +1242,7 @@ button.check:hover > span { border-color: var(--accent); color: var(--accent); }
 </style>
 
 <div class="pres-bar" id="pres-bar" hidden></div>
+<button class="pres-tab" id="pres-tab" hidden title="Show the presentation bar" aria-label="Show the presentation bar"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></button>
 <header class="topbar" id="topbar"></header>
 <section class="next" id="next" aria-label="Next up" hidden></section>
 <aside class="day" id="day" aria-label="Today" hidden></aside>
@@ -7554,14 +7560,17 @@ function tick() {
 setInterval(tick, 1000);
 
 /* ---------- presentation mode's bar: what this is, and Reset ---------- */
+// Hiding it is remembered in this browser, outside presentation mode's own data, so Reset keeps it hidden.
+const PRES_HIDE_KEY = 'paced:presBarHidden';
 function renderPres(confirming) {
-  const el = $('#pres-bar');
-  el.hidden = false;
+  const el = $('#pres-bar'), hide = !confirming && localStorage.getItem(PRES_HIDE_KEY) === '1';
+  el.hidden = hide; $('#pres-tab').hidden = !hide;
+  if (hide) { el.innerHTML = ''; return; }
   el.innerHTML = confirming
     ? `<span class="pres-text"><b>Reset Paced?</b> <span class="pres-more">Everything made here goes, and it opens like new with the tour.</span></span>
        <span class="pres-acts"><button class="btn small pres-no" data-pres="cancel">Cancel</button><button class="btn small pres-yes" data-pres="go">Reset</button></span>`
     : `<span class="pres-text"><b>Presentation mode</b> <span class="pres-more">A copy just for trying Paced. Nothing here touches anyone’s real tasks.</span></span>
-       <span class="pres-acts"><button class="btn small pres-yes" data-pres="ask" title="Start over with Paced's default settings and the tour">Reset</button></span>`;
+       <span class="pres-acts"><button class="btn small pres-yes" data-pres="ask" title="Start over with Paced's default settings and the tour">Reset</button><button class="btn small pres-no pres-hide" data-pres="hide" title="Hide this bar. The small tab at the top of the page brings it back.">Hide</button></span>`;
   if (confirming) el.querySelector('[data-pres="go"]').focus();
 }
 // Wipes this copy's data and settings, then opens Paced fresh. With nothing saved, the tour starts by itself.
@@ -7577,10 +7586,12 @@ if (PRES) {
   renderPres(false);
   $('#pres-bar').addEventListener('click', e => {
     const b = e.target.closest('[data-pres]'); if (!b) return;
-    if (b.dataset.pres === 'ask') renderPres(true);
+    if (b.dataset.pres === 'hide') { try { localStorage.setItem(PRES_HIDE_KEY, '1'); } catch (e) {} renderPres(false); $('#pres-tab').focus(); }
+    else if (b.dataset.pres === 'ask') renderPres(true);
     else if (b.dataset.pres === 'cancel') renderPres(false);
     else presReset();
   });
+  $('#pres-tab').addEventListener('click', () => { try { localStorage.removeItem(PRES_HIDE_KEY); } catch (e) {} renderPres(false); $('#pres-bar [data-pres="hide"]')?.focus(); });
   $('#pres-bar').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); renderPres(false); } });
 }
 

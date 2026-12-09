@@ -75,7 +75,7 @@ Sign-in and saving across devices use Firebase, on the website only.
 
 ## Presentation mode
 
-Add `?pres` to the end of the address (https://opsecdemon777.github.io/paced/?pres, or `paced.html?pres` opened as a file) to show Paced or let testers play with it. It keeps its own tasks, notes and settings in that browser, apart from anyone's real ones, and never signs in, so nothing done there reaches a real account. A bar at the top says so and has **Reset**: after **Reset** again to confirm, it wipes everything made in presentation mode, puts every setting back to its default and opens Paced like the first time, with the tour on screen. Leave `?pres` off the address to go back to your own copy.
+Add `?pres` to the end of the address (https://opsecdemon777.github.io/paced/?pres, or `paced.html?pres` opened as a file) to show Paced or let testers play with it. It keeps its own tasks, notes and settings in that browser, apart from anyone's real ones, and never signs in, so nothing done there reaches a real account. A bar at the top says so and has **Reset**: after **Reset** again to confirm, it wipes everything made in presentation mode, puts every setting back to its default and opens Paced like the first time, with the tour on screen. **Hide** tucks the bar away and leaves a small tab at the top of the page; press the tab to bring it back. Hiding is remembered in that browser, through reloads and Reset. Leave `?pres` off the address to go back to your own copy.
 
 ## Testers
 
