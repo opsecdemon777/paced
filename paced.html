@@ -1212,11 +1212,24 @@ button.check:hover > span { border-color: var(--accent); color: var(--accent); }
 .stat { padding: 16px 18px; gap: 4px; }
 .how-list { gap: 8px; }
 
+/* Presentation mode's bar, above everything else on the page */
+.pres-bar { position: relative; z-index: 22; display: flex; align-items: center; justify-content: space-between; gap: 8px 14px; flex-wrap: wrap; padding: 8px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); background: var(--ink); color: var(--bg); font-size: var(--fs-sm); line-height: 1.4; }
+.pres-text { min-width: 0; flex: 1 1 260px; }
+.pres-text b { font-weight: 700; margin-right: 4px; }
+.pres-more { opacity: .78; }
+.pres-acts { display: flex; gap: 8px; flex: none; }
+.pres-bar .btn { min-height: 32px; box-shadow: none; }
+.pres-bar .pres-yes { background: var(--bg); color: var(--ink); }
+.pres-bar .pres-no { background: transparent; color: var(--bg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bg) 35%, transparent); }
+.pres-bar :focus-visible { outline-color: var(--bg); }
+@media (max-width: 600px) { .pres-more { display: none; } .pres-text { flex-basis: auto; } }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 </style>
 
+<div class="pres-bar" id="pres-bar" hidden></div>
 <header class="topbar" id="topbar"></header>
 <section class="next" id="next" aria-label="Next up" hidden></section>
 <aside class="day" id="day" aria-label="Today" hidden></aside>
@@ -1230,6 +1243,18 @@ button.check:hover > span { border-color: var(--accent); color: var(--accent); }
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script>
 'use strict';
+
+/* ---------- presentation mode: add ?pres to the address ----------
+   A copy of Paced for showing it and letting testers play. It keeps its own data in this browser, apart from
+   anyone's real tasks, and never signs in. Reset wipes that copy and opens Paced the way a new person first sees it. */
+const PRES = new URLSearchParams(location.search).has('pres');
+const PRES_PREFIX = 'paced:pres:';
+let presWiping = false; // while a reset reloads the page, nothing is saved again
+const LS = PRES ? {
+  getItem: k => localStorage.getItem(PRES_PREFIX + k),
+  setItem: (k, v) => { if (!presWiping) localStorage.setItem(PRES_PREFIX + k, v); },
+  removeItem: k => localStorage.removeItem(PRES_PREFIX + k)
+} : localStorage;
 
 const ICON = {
   mark: '<svg class="mark" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect class="bg" x="1" y="1" width="22" height="22" rx="7" fill="currentColor"/><path d="M12 6.2a5.8 5.8 0 1 1-5.8 5.8" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none"/><circle cx="12" cy="12" r="1.9" fill="#fff"/></svg>',
@@ -1553,6 +1578,7 @@ const Store = {
   mode: 'loading', col: null, unsub: null, queue: new Map(), localTimer: null,
 
   async init() {
+    if (PRES) { this.mode = 'local'; this.loadLocal(); return; } // presentation mode never touches anyone's account
     if (window.PACED_FIREBASE_CONFIG && await Account.init()) return;
     let db = null, user = null, uid = null;
     if (window.claude && typeof window.claude.use === 'function') {
@@ -1655,7 +1681,7 @@ const Store = {
 
   loadLocal() {
     try {
-      const raw = localStorage.getItem(KEY);
+      const raw = LS.getItem(KEY);
       if (!raw) return;
       const d = JSON.parse(raw);
       state.tasks = new Map((d.tasks || []).filter(t => t && t.id).map(t => [t.id, normTask(t.id, t)]));
@@ -1669,7 +1695,7 @@ const Store = {
 
   saveLocal() {
     if (this.mode !== 'local') return;
-    try { localStorage.setItem(KEY, JSON.stringify({ tasks: [...state.tasks.values()], events: [...state.events.values()], records: [...state.records.values()], notes: [...state.notes.values()], meta: state.meta })); } catch (e) {}
+    try { LS.setItem(KEY, JSON.stringify({ tasks: [...state.tasks.values()], events: [...state.events.values()], records: [...state.records.values()], notes: [...state.notes.values()], meta: state.meta })); } catch (e) {}
   }
 };
 window.addEventListener('pagehide', () => { if (Store.mode === 'local') Store.saveLocal(); });
@@ -1692,7 +1718,7 @@ const Account = {
     const user = await new Promise(resolve => { const off = this.fb.onAuthStateChanged(this.auth, u => { off(); resolve(u); }); });
     if (user) { await this.enter(user); return true; }
     let guest = false;
-    try { guest = !!localStorage.getItem(GUEST_KEY); } catch (e) {}
+    try { guest = !!LS.getItem(GUEST_KEY); } catch (e) {}
     if (guest) { Store.mode = 'local'; Store.loadLocal(); } else Store.mode = 'signin';
     return true;
   },
@@ -1717,7 +1743,7 @@ const Account = {
   // Tasks made in this browser before signing in move into the account, so nothing is left behind.
   moveLocalTasks() {
     let d = null;
-    try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+    try { d = JSON.parse(LS.getItem(KEY)); } catch (e) {}
     if (!d) return;
     let moved = 0;
     for (const t of d.tasks || []) if (t && t.id && !state.tasks.has(t.id)) { saveTask(normTask(t.id, t)); moved++; }
@@ -1725,7 +1751,7 @@ const Account = {
     for (const r of d.records || []) if (r && r.id && !state.records.has(r.id)) saveRecord(r);
     for (const n of d.notes || []) if (n && n.id && !state.notes.has(n.id)) saveNote(n);
     if (d.meta && !Store.hadMeta) { state.meta = normMeta(d.meta); saveMeta(); }
-    try { localStorage.removeItem(KEY); localStorage.removeItem(GUEST_KEY); } catch (e) {}
+    try { LS.removeItem(KEY); LS.removeItem(GUEST_KEY); } catch (e) {}
     if (moved) setTimeout(() => toast(`Moved ${moved} ${moved === 1 ? 'task' : 'tasks'} from this browser into your account.`), 400);
   },
 
@@ -1755,7 +1781,7 @@ const Account = {
   },
 
   continueAsGuest() {
-    try { localStorage.setItem(GUEST_KEY, '1'); } catch (e) {}
+    try { LS.setItem(GUEST_KEY, '1'); } catch (e) {}
     Store.mode = 'local';
     Store.loadLocal();
   },
@@ -2551,14 +2577,14 @@ function homeSub(list) {
 }
 // My tasks: a plain list, like a page of notes. Each task is a circle, its name and a grey line, with its subtasks under it.
 const LIST_KEY = 'paced:list'; // which list you're on is for each device
-try { state.listId = localStorage.getItem(LIST_KEY) || null; } catch (e) { state.listId = null; }
+try { state.listId = LS.getItem(LIST_KEY) || null; } catch (e) { state.listId = null; }
 const BOARD_KEY = 'paced:board', NOTES_DOCK_KEY = 'paced:notesdock', DONE_KEY = 'paced:doneopen'; // how the page is laid out is for each device
-try { state.cols = JSON.parse(localStorage.getItem(BOARD_KEY) || '[]'); } catch (e) { state.cols = []; }
+try { state.cols = JSON.parse(LS.getItem(BOARD_KEY) || '[]'); } catch (e) { state.cols = []; }
 // Notes dock on My tasks, in Study Mode, or both, each on its own. Docked before there was a choice means My tasks.
-try { const v = localStorage.getItem(NOTES_DOCK_KEY); state.notesDock = v === '1' ? { home: true } : JSON.parse(v || '{}') || {}; } catch (e) { state.notesDock = {}; }
+try { const v = LS.getItem(NOTES_DOCK_KEY); state.notesDock = v === '1' ? { home: true } : JSON.parse(v || '{}') || {}; } catch (e) { state.notesDock = {}; }
 const notesDocked = (v = state.view) => (v === 'home' || v === 'study') && !!state.notesDock[v];
-try { state.doneOpen = new Set(JSON.parse(localStorage.getItem(DONE_KEY) || '[]')); } catch (e) { state.doneOpen = new Set(); }
-const remember = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+try { state.doneOpen = new Set(JSON.parse(LS.getItem(DONE_KEY) || '[]')); } catch (e) { state.doneOpen = new Set(); }
+const remember = (k, v) => { try { LS.setItem(k, v); } catch (e) {} };
 const listKey = id => id || ''; // My tasks is ''
 // The lists shown, left to right. Your list is always one of them; drag another list's name beside it to add it.
 function boardCols() {
@@ -2917,15 +2943,15 @@ function setStudy(id, on) {
 const LENGTHS = [5, 10, 15, 20, 30, 45, 60], NUDGES = [-15, -5, 5, 15];
 const STRETCH_MAX_MIN = 180; // past this, a stretch you selected across is about what's in it, not the time itself
 let railView = null; // where the timeline last drew itself, for turning a position into a time
-try { localStorage.removeItem('paced:day'); } catch (e) {} // where Hide used to be remembered; the timeline is always shown now
+try { LS.removeItem('paced:day'); } catch (e) {} // where Hide used to be remembered; the timeline is always shown now
 const RAIL_KEY = 'paced:rail', RAIL_MIN = 76, RAIL_MAX = 240, RAIL_STEP = 20; // pixels
 let railH = RAIL_MIN; // how tall it is suits the screen, so it's for each device too
-try { railH = clamp(+localStorage.getItem(RAIL_KEY) || RAIL_MIN, RAIL_MIN, RAIL_MAX); } catch (e) {}
+try { railH = clamp(+LS.getItem(RAIL_KEY) || RAIL_MIN, RAIL_MIN, RAIL_MAX); } catch (e) {}
 function setRailH(h) {
   railH = clamp(h, RAIL_MIN, Math.max(RAIL_MIN, Math.min(RAIL_MAX, innerHeight - 220)));
   renderDay('quiet');
 }
-const saveRailH = () => { try { localStorage.setItem(RAIL_KEY, railH); } catch (e) {} };
+const saveRailH = () => { try { LS.setItem(RAIL_KEY, railH); } catch (e) {} };
 const RAIL_ZOOM = { min: 2, phone: 1.6, max: 3 }, RAIL_PEEK = 32, RAIL_EDGE = 40; // pixels: per minute, of the next hour left showing, and where a drag starts scrolling
 let railAt = null, railPx = 0; // the time at the left edge once you've scrolled; until then it follows your hours
 let daySel = null; // what's selected: { kind, ids }, with the { box } you dragged across and its snapped { range }
@@ -3191,10 +3217,10 @@ function renderSlots(lay, quiet) {
 // Folded, the day is one line: what's planned and what's next. Open, it's the full timeline. Each device remembers which.
 const DAY_OPEN_KEY = 'paced:dayopen';
 let dayOpen = false;
-try { dayOpen = localStorage.getItem(DAY_OPEN_KEY) === '1'; } catch (e) {}
+try { dayOpen = LS.getItem(DAY_OPEN_KEY) === '1'; } catch (e) {}
 function setDayOpen(open) {
   dayOpen = open;
-  try { localStorage.setItem(DAY_OPEN_KEY, open ? '1' : '0'); } catch (e) {}
+  try { LS.setItem(DAY_OPEN_KEY, open ? '1' : '0'); } catch (e) {}
   daySel = null;
   renderDay();
   $(open ? '#day [data-act="day-fold"]' : '#day [data-act="day-unfold"]')?.focus();
@@ -7249,10 +7275,10 @@ const BASE_TITLE = document.title, SEEN_KEY = 'paced:seen';
 // Nothing runs while Paced is closed or the device sleeps, so the auto-stop can't either.
 // On the way back the step stops at the moment you left, and that time only counts if you say so.
 function checkAway(now = Date.now()) {
-  if (lastSeen === null) { try { lastSeen = +localStorage.getItem(SEEN_KEY) || now; } catch (e) { lastSeen = now; } }
+  if (lastSeen === null) { try { lastSeen = +LS.getItem(SEEN_KEY) || now; } catch (e) { lastSeen = now; } }
   const a = state.meta.session?.active, gone = now - Math.max(lastSeen, a ? a.startedAt : 0);
   lastSeen = now;
-  if (now - seenSaved > 15e3) { seenSaved = now; try { localStorage.setItem(SEEN_KEY, now); } catch (e) {} }
+  if (now - seenSaved > 15e3) { seenSaved = now; try { LS.setItem(SEEN_KEY, now); } catch (e) {} }
   if (!a || a.pausedAt || gone < AWAY_MIN * 60e3) return;
   a.pausedAt = clamp(now - gone, a.startedAt + (a.pausedMs || 0), now);
   if (gone >= GONE_MIN * 60e3) { leftSession(gone / 1000); return; } // nobody works on one step that long, so don't offer to count it
@@ -7452,6 +7478,37 @@ function tick() {
 }
 setInterval(tick, 1000);
 
+/* ---------- presentation mode's bar: what this is, and Reset ---------- */
+function renderPres(confirming) {
+  const el = $('#pres-bar');
+  el.hidden = false;
+  el.innerHTML = confirming
+    ? `<span class="pres-text"><b>Reset Paced?</b> <span class="pres-more">Everything made here goes, and it opens like new with the tour.</span></span>
+       <span class="pres-acts"><button class="btn small pres-no" data-pres="cancel">Cancel</button><button class="btn small pres-yes" data-pres="go">Reset</button></span>`
+    : `<span class="pres-text"><b>Presentation mode</b> <span class="pres-more">A copy just for trying Paced. Nothing here touches anyone’s real tasks.</span></span>
+       <span class="pres-acts"><button class="btn small pres-yes" data-pres="ask" title="Start over with Paced's default settings and the tour">Reset</button></span>`;
+  if (confirming) el.querySelector('[data-pres="go"]').focus();
+}
+// Wipes this copy's data and settings, then opens Paced fresh. With nothing saved, the tour starts by itself.
+function presReset() {
+  presWiping = true;
+  try { pip?.close(); } catch (e) {}
+  try { Object.keys(localStorage).filter(k => k.startsWith(PRES_PREFIX)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  location.reload();
+}
+if (PRES) {
+  document.body.classList.add('pres');
+  document.title = 'Paced · presentation';
+  renderPres(false);
+  $('#pres-bar').addEventListener('click', e => {
+    const b = e.target.closest('[data-pres]'); if (!b) return;
+    if (b.dataset.pres === 'ask') renderPres(true);
+    else if (b.dataset.pres === 'cancel') renderPres(false);
+    else presReset();
+  });
+  $('#pres-bar').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); renderPres(false); } });
+}
+
 /* ---------- boot ---------- */
 render();
 Store.init().then(() => {
@@ -7462,6 +7519,6 @@ Store.init().then(() => {
   checkRepeats();
   // The tour shows once, for everyone, the first time Paced opens after it was added. Settings has it again.
   if (!state.meta.tourDone) setTimeout(() => { if (!state.meta.tourDone && !state.layer && !state.focusOpen) startTour(); }, 700);
-  if (new URLSearchParams(location.search).has('debug')) openDebug(); // waits for the tester check if it's still going
+  if (!PRES && new URLSearchParams(location.search).has('debug')) openDebug(); // waits for the tester check if it's still going
 });
 </script>

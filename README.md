@@ -73,6 +73,10 @@ Sign-in and saving across devices use Firebase, on the website only.
 - `firebase-config.js` holds the project's settings. Set it to `null` to run the site without accounts.
 - `firestore.rules` holds the privacy rules. Each person can read and change only their own tasks.
 
+## Presentation mode
+
+Add `?pres` to the end of the address (https://opsecdemon777.github.io/paced/?pres, or `paced.html?pres` opened as a file) to show Paced or let testers play with it. It keeps its own tasks, notes and settings in that browser, apart from anyone's real ones, and never signs in, so nothing done there reaches a real account. A bar at the top says so and has **Reset**: after **Reset** again to confirm, it wipes everything made in presentation mode, puts every setting back to its default and opens Paced like the first time, with the tour on screen. Leave `?pres` off the address to go back to your own copy.
+
 ## Testers
 
 People testing Paced can leave notes in a shared **Tester notes** panel, with a tab for each tester and an **All** tab. Open it on the website with `?debug` at the end of the address (https://khaserlfuiaweo.github.io/paced/?debug), or press Ctrl+Shift+D (⌘⇧D on a Mac). Each note also saves what was on screen, the window and screen size, the browser, light or dark, the build and any recent errors. It saves nothing from your tasks, and no email. Testers can delete only their own notes. Anyone who isn't a tester sees nothing.
