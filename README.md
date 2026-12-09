@@ -69,6 +69,14 @@ The client ID comes from the `paced-5dbc5` project in the [Google Cloud console]
 
 While the sign-in screen is in Testing, only the people added as test users can connect, up to 100, and they see an "unverified app" warning. Removing the warning for everyone takes Google's verification, which can take months. Publishing without verification lets anyone connect, but only 100 people ever can, and that limit can't be reset.
 
+## Guide and presentation mode
+
+The **Here's how Paced works** box on an empty list has **Try it with the guide**, and Settings has **Open the guide**. The guide walks through adding a task, adding one with steps, opening it, starting it, finishing a step and stopping. Each step rings what to use and moves on once you've done it. Examples like `essay 40m` can be tapped to fill in the box, and **Do it for me** does a step for you.
+
+The guide runs in a practice copy of Paced: your real tasks, notes, history and settings are set aside in memory and nothing is saved, not to your account and not to the browser. Leaving the guide (or **Leave practice** in the bar at the top) brings your own things back as they were, with anything you changed on other devices meanwhile.
+
+**Presentation mode** is for showing Paced to people. Open it with `?present` at the end of the address, or from Settings. It's the same practice copy, starting as a brand-new Paced with every setting at its default and the how-it-works box on screen. The bar at the top has **Reset** (back to brand new), **Guide** (start the guide from the beginning) and **Exit** (back to your own account).
+
 ## Testers
 
 People testing Paced can leave notes in a shared **Tester notes** panel, with a tab for each tester and an **All** tab. Open it on the website with `?debug` at the end of the address (https://khaserlfuiaweo.github.io/paced/?debug), or press Ctrl+Shift+D (⌘⇧D on a Mac). Each note also saves what was on screen, the window and screen size, the browser, light or dark, the build and any recent errors. It saves nothing from your tasks, and no email. Testers can delete only their own notes. Anyone who isn't a tester sees nothing.

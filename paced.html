@@ -681,6 +681,27 @@ body.has-mini .toast { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 .toast-act { flex: none; white-space: nowrap; background: transparent; border: none; color: var(--bg); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; padding: 6px 8px; }
 .toast-x { flex: none; display: grid; place-items: center; min-width: 32px; min-height: 32px; background: transparent; border: none; color: var(--bg); opacity: .8; border-radius: 8px; padding: 0; }
 
+/* Practice and presentation mode: a bar saying nothing is saved, and the guide's card and ring */
+.sandbox-bar { position: sticky; top: 0; z-index: 25; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); background: var(--accent); color: var(--accent-ink); font-size: 14px; }
+.sandbox-bar .sb-what { min-width: 0; }
+.sandbox-bar .sb-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.sandbox-bar .btn { background: var(--accent-ink); color: var(--accent); border-color: transparent; }
+.sandbox-bar .btn.ghost { background: transparent; color: var(--accent-ink); box-shadow: inset 0 0 0 1px currentColor; }
+@media (max-width: 560px) { .sandbox-bar .sb-more { display: none; } }
+.guide-ring { position: fixed; z-index: 64; border-radius: 12px; border: 2px solid var(--accent); box-shadow: 0 0 0 200vmax rgba(15, 18, 24, .32); pointer-events: none; transition: left .2s, top .2s, width .2s, height .2s; }
+.guide { position: fixed; z-index: 65; box-sizing: border-box; padding: 14px 16px 12px; background: var(--surface); color: var(--ink); border-radius: 14px; box-shadow: 0 0 0 1px var(--line), 0 12px 36px rgba(20, 24, 28, .28); animation: rise .2s ease-out; transition: top .2s, left .2s; }
+.guide-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -4px -6px 0 0; }
+.guide-kicker { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); }
+.guide-title { display: flex; align-items: center; gap: 6px; font: 700 19px/1.25 var(--font-display); margin: 2px 0 6px; }
+.guide.nice .guide-title { color: var(--zone); }
+.guide-text { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.guide-fill { display: inline-block; margin: 10px 0 0; padding: 6px 12px; border-radius: 8px; border: 1px dashed var(--accent); background: var(--accent-soft); color: var(--accent); font: 600 14px ui-monospace, SFMono-Regular, Menlo, monospace; cursor: pointer; max-width: 100%; overflow-wrap: anywhere; text-align: left; }
+.guide-help { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+.guide-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
+.guide-foot .btn + .btn { margin-left: auto; }
+.how-try { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.how-try .help { margin: 0; }
+
 @media (max-width: 420px) {
   .btn.big { padding: 14px 22px; }
   .fbar .btn.small, .title-row .btn.small { padding: 8px 11px; }
@@ -694,6 +715,7 @@ body.has-mini .toast { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 }
 </style>
 
+<div class="sandbox-bar" id="sandbox-bar" hidden></div>
 <header class="topbar" id="topbar"></header>
 <section class="next" id="next" aria-label="Next up" hidden></section>
 <aside class="day" id="day" aria-label="Today" hidden></aside>
@@ -702,6 +724,8 @@ body.has-mini .toast { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 <div class="focus" id="focus" hidden></div>
 <div class="layer" id="layer" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="guide-ring" id="guide-ring" hidden></div>
+<section class="guide" id="guide" aria-label="Guide" aria-live="polite" hidden></section>
 <script>
 'use strict';
 
@@ -1005,6 +1029,7 @@ const Store = {
         const done = () => { if (first) { first = false; resolve(); } };
         const timer = setTimeout(() => { if (first) { this.toLocal('Your account storage didn’t answer, so tasks are saved in this browser for now.', true); done(); } }, 15000);
         this.unsub = this.col.onSnapshot(snap => {
+          if (this.mode === 'sandbox') { Sandbox.lastDocs = snap.docs.filter(d => d.exists).map(d => [d.id, d.data()]); return; } // for when practice ends
           if (this.mode !== 'cloud') return;
           this.applyDocs(snap.docs.filter(d => d.exists).map(d => [d.id, d.data()]));
           clearTimeout(timer);
@@ -1042,6 +1067,7 @@ const Store = {
   },
 
   write(id, data) {
+    if (this.mode === 'sandbox') return; // practice: nothing is saved
     if (this.mode !== 'cloud') { clearTimeout(this.localTimer); this.localTimer = setTimeout(() => this.saveLocal(), 60); return; }
     let q = this.queue.get(id);
     if (!q) { q = { busy: false, next: null }; this.queue.set(id, q); }
@@ -1070,6 +1096,7 @@ const Store = {
 
   toLocal(msg, quiet) {
     if (this.mode === 'local') return;
+    if (this.mode === 'sandbox') { Sandbox.lostCloud = msg || ''; return; } // dealt with when practice ends, so practice is never saved
     this.mode = 'local';
     try { this.unsub && this.unsub(); } catch (e) {}
     this.queue.clear();
@@ -1228,6 +1255,203 @@ const Tester = {
     if (state.layer?.type === 'debug') { state.layer = null; renderLayer(); }
   }
 };
+
+/* ---------- practice: a throwaway copy of Paced for the guide and for presenting ----------
+   While it's on, your real tasks, notes, history and settings are put aside in memory, and nothing is saved anywhere:
+   not to your account, not to this browser. Leaving brings your real things back, with anything that changed on your
+   other devices meanwhile. Open presentation mode with ?present in the address, or from Settings. */
+const Sandbox = {
+  on: null, // null · 'practice' (the guide) · 'present' (presentation mode)
+  saved: null, lastDocs: null, lostCloud: null,
+
+  async enter(kind) {
+    if (this.on) { if (kind === 'present') this.on = 'present'; this.fresh(); renderSandbox(); render(); return true; }
+    if (!state.ready || Store.mode === 'signin' || Store.mode === 'loading') return false;
+    // Changes still on their way to your account or this browser finish first, so none are lost.
+    if (Store.mode === 'local') { clearTimeout(Store.localTimer); Store.saveLocal(); }
+    for (let i = 0; i < 30 && Store.queue.size; i++) await sleep(100);
+    if (this.on) return true;
+    const { tasks, events, records, notes, meta, view, quick, draft } = state;
+    this.saved = { mode: Store.mode, tasks, events, records, notes, meta, view, quick, draft };
+    this.lastDocs = null; this.lostCloud = null;
+    Store.mode = 'sandbox';
+    this.on = kind;
+    this.fresh();
+    renderSandbox(); render();
+    return true;
+  },
+
+  // Back to a brand-new Paced: no tasks, no history, every setting at its default.
+  fresh() {
+    state.tasks = new Map(); state.events = new Map(); state.records = new Map(); state.notes = new Map(); state.meta = defaultMeta();
+    state.view = 'home'; state.layer = null; state.focusOpen = false; state.ask = null; state.fEdit = false;
+    state.draft = null; state.quick = ''; state.perf = null; state.gt = null;
+    speedCache = null;
+    hideToast(); renderLayer();
+  },
+
+  leave() {
+    if (!this.on) return;
+    Guide.stop(true);
+    this.fresh();
+    const s = this.saved;
+    Object.assign(state, { tasks: s.tasks, events: s.events, records: s.records, notes: s.notes, meta: s.meta, view: s.view, quick: s.quick || '', draft: s.draft });
+    speedCache = null;
+    Store.mode = s.mode;
+    if (this.lastDocs && s.mode === 'cloud') Store.applyDocs(this.lastDocs); // what your other devices changed meanwhile
+    const lost = this.lostCloud;
+    this.on = null; this.saved = null; this.lastDocs = null; this.lostCloud = null;
+    if (lost !== null) Store.toLocal(lost || 'Lost the connection to your account, so changes are saved in this browser for now.');
+    if (new URLSearchParams(location.search).has('present')) {
+      const u = new URL(location.href); u.searchParams.delete('present'); history.replaceState(null, '', u);
+    }
+    clearStale(); renderSandbox(); render();
+    toast('Back to your own tasks. Nothing from practice was kept.');
+  }
+};
+
+function renderSandbox() {
+  const el = $('#sandbox-bar'), on = Sandbox.on;
+  document.body.classList.toggle('in-sandbox', !!on);
+  el.hidden = !on;
+  el.innerHTML = !on ? '' : on === 'present'
+    ? `<span class="sb-what"><b>Presentation mode</b><span class="sb-more"> · a fresh copy of Paced, nothing is saved</span></span>
+      <span class="sb-acts"><button class="btn small ghost" data-act="present-reset" title="Start again from a brand-new Paced">Reset</button>
+      <button class="btn small ghost" data-act="guide-start">Guide</button>
+      <button class="btn small" data-act="sandbox-leave">Exit</button></span>`
+    : `<span class="sb-what"><b>Practice</b><span class="sb-more"> · nothing here is saved, and your real tasks are safe</span></span>
+      <span class="sb-acts"><button class="btn small" data-act="sandbox-leave">Leave practice</button></span>`;
+}
+
+/* ---------- the guide: the same few steps as "Here's how Paced works", done for real in practice ----------
+   Each step points at the thing to use and moves on once you've used it. */
+const doneSteps = () => [...state.tasks.values()].reduce((n, t) => n + t.steps.filter(s => s.done).length, 0);
+const newTasks = c => [...state.tasks.values()].filter(t => !c.ids.has(t.id));
+const firstRow = () => $('#main .task .task-body');
+const GUIDE = [
+  { title: 'Try Paced for yourself',
+    text: 'This is a practice copy of Paced. Do each step for real: anything you add, start or finish here disappears when you leave, and your own tasks stay as they are.' },
+  { title: 'Add a task', target: '#quick-input', fill: 'essay 40m',
+    text: 'Type a task in the box and press Enter. Minutes are optional: “40m” says how long you think it will take.',
+    done: c => newTasks(c).length > 0 },
+  { title: 'Split one into steps', target: '#quick-input', fill: 'chem lab 30m: read, set up, write up',
+    text: 'Put steps after a colon, with a comma between each. The minutes are shared among the steps.',
+    done: c => newTasks(c).some(t => t.steps.length > 1) },
+  { title: 'Open a task', target: firstRow,
+    text: 'Tap a task to see its details. There you can set a due date, choose a day to work on it, and change its steps.',
+    done: () => state.layer?.type === 'detail' || !!state.meta.session },
+  { title: 'Press Start', target: () => $('#layer [data-act="focus-task"].btn') || $('#next [data-act="next-start"]'),
+    text: 'Paced times the first step and tells you when it’s time for a break. Next up, at the top, always names the one thing to start.',
+    done: () => !!state.meta.session?.active },
+  { title: 'Finish the step', target: () => $('#focus [data-act="step-done"]') || $('#mini [data-act="focus-open"]'),
+    text: 'The clock counts down your step. Past the planned end it counts up, and Paced asks what’s next. Press Done when you’ve finished.',
+    done: c => doneSteps() > c.done || !state.meta.session },
+  { title: 'Stop working', target: () => [...document.querySelectorAll('[data-act="end-session"]')].find(b => b.offsetParent),
+    text: 'When you’re finished for now, stop. Paced keeps a record of the session, and History shows how your time went.',
+    done: () => !state.meta.session && !state.meta.brk },
+  { title: 'That’s the basics', last: true,
+    text: 'Add a task, start it, and let Paced keep the pace. You can open this guide again any time from Settings.' }
+];
+
+const Guide = {
+  i: -1, ctx: null, timer: null, waitUntil: 0, shown: null,
+
+  async start() {
+    if (!(await Sandbox.enter(Sandbox.on || 'practice'))) { toast('The guide can open once your tasks have loaded.'); return; }
+    Sandbox.fresh(); render();
+    this.go(0);
+    clearInterval(this.timer);
+    this.timer = setInterval(() => this.check(), 250);
+  },
+  go(i) {
+    this.i = clamp(i, 0, GUIDE.length - 1);
+    this.ctx = { ids: new Set(state.tasks.keys()), done: doneSteps() };
+    this.waitUntil = 0;
+    this.shown = null;
+    const g = GUIDE[this.i];
+    if (g.fill) { state.view = 'home'; if (state.focusOpen) { state.focusOpen = false; } render(); }
+    this.draw();
+    const t = this.target();
+    if (t) {
+      const r = t.getBoundingClientRect();
+      if (r.top < 60 || r.bottom > innerHeight - 200) t.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      if (g.fill && matchMedia('(pointer: fine)').matches) t.focus({ preventScroll: true });
+    }
+  },
+  target() {
+    const g = GUIDE[this.i], t = g && g.target && (typeof g.target === 'function' ? g.target() : $(g.target));
+    if (!t) return null;
+    const r = t.getBoundingClientRect();
+    return r.width && r.height ? t : null;
+  },
+  // Every quarter second: has the step been done, and where is the thing it points at now?
+  check() {
+    if (this.i < 0) return;
+    const g = GUIDE[this.i];
+    if (g.done && !this.waitUntil && g.done(this.ctx)) { this.waitUntil = Date.now() + 700; this.draw(true); }
+    if (this.waitUntil && Date.now() >= this.waitUntil) { this.go(this.i + 1); return; }
+    this.place();
+  },
+  draw(nice) {
+    const el = $('#guide'), g = GUIDE[this.i], n = GUIDE.length - 2; // the welcome and the end aren't counted
+    const present = Sandbox.on === 'present';
+    el.hidden = false;
+    el.classList.toggle('nice', !!nice);
+    el.innerHTML = `<div class="guide-top"><span class="guide-kicker">${g.done ? `Step ${this.i} of ${n}` : 'Guide'} · practice</span>
+        <button class="icon-btn" data-act="guide-close" aria-label="Close the guide" title="Close the guide">${ICON.x}</button></div>
+      <h2 class="guide-title">${nice ? `${ICON.check} Nice!` : esc(g.title)}</h2>
+      <p class="guide-text">${esc(g.text)}</p>
+      ${g.fill && !nice ? `<button class="guide-fill" data-act="guide-fill" title="Put this in the box">${esc(g.fill)}</button><p class="guide-help">Tap it to fill in the box, then press Enter.</p>` : ''}
+      <div class="guide-foot">${g.last
+        ? (present ? '<button class="btn ghost small" data-act="guide-start">Start over</button><button class="btn primary small" data-act="guide-close">Done</button>'
+          : '<button class="btn ghost small" data-act="guide-start">Start over</button><button class="btn primary small" data-act="sandbox-leave">Back to my tasks</button>')
+        : !g.done ? '<span></span><button class="btn primary small" data-act="guide-next">Let’s go</button>'
+        : `<button class="link small" data-act="guide-next">Skip</button><button class="btn ghost small" data-act="guide-do">Do it for me</button>`}</div>`;
+    this.shown = null;
+    this.place();
+  },
+  // The ring goes around what to use, and the card sits beside it without covering it.
+  place() {
+    const el = $('#guide'), ring = $('#guide-ring'), t = this.waitUntil ? null : this.target();
+    const vw = document.documentElement.clientWidth, vh = innerHeight, w = Math.min(360, vw - 24), h = el.offsetHeight;
+    let left = (vw - w) / 2, top = vh - h - 16, rk = '';
+    if (t) {
+      const r = t.getBoundingClientRect(), p = 6;
+      rk = `${r.left - p}|${r.top - p}|${r.width + 2 * p}|${r.height + 2 * p}`;
+      left = clamp(r.left + r.width / 2 - w / 2, 12, vw - w - 12);
+      top = r.bottom + p + 12 + h < vh - 8 ? r.bottom + p + 12 : r.top - p - 12 - h > 8 ? r.top - p - 12 - h : vh - h - 16;
+    }
+    const key = `${rk}#${left}|${top}|${w}`;
+    if (key === this.shown) return;
+    this.shown = key;
+    ring.hidden = !t;
+    if (t) { const [x, y, rw, rh] = rk.split('|'); Object.assign(ring.style, { left: x + 'px', top: y + 'px', width: rw + 'px', height: rh + 'px' }); }
+    Object.assign(el.style, { left: left + 'px', top: Math.max(8, top) + 'px', width: w + 'px' });
+  },
+  fill() {
+    const g = GUIDE[this.i];
+    if (!g.fill) return;
+    if (state.focusOpen) { state.focusOpen = false; render(); }
+    state.view = 'home'; state.quick = g.fill; render();
+    const box = $('#quick-input');
+    if (box) { box.focus(); box.setSelectionRange(box.value.length, box.value.length); }
+  },
+  doIt() {
+    const g = GUIDE[this.i];
+    if (g.fill) { this.fill(); quickAdd(); return; }
+    if (this.i === 3) { const t = activeTasks()[0]; if (t) openDetail(t.id); return; }
+    if (this.i === 4) { const t = activeTasks().find(x => stepsLeft(x).length); if (t) { if (state.layer) closeLayer(); startFocus(t.id, undefined, true); } return; }
+    if (this.i === 5) { if (state.meta.session?.active) finishStep(); return; }
+    if (this.i === 6) { endSession(); return; }
+  },
+  stop(quiet) {
+    clearInterval(this.timer); this.timer = null; this.i = -1;
+    $('#guide').hidden = true; $('#guide').innerHTML = ''; $('#guide-ring').hidden = true;
+    if (!quiet && Sandbox.on === 'practice') Sandbox.leave();
+  }
+};
+window.addEventListener('resize', () => { if (Guide.i >= 0) { Guide.shown = null; Guide.place(); } });
+window.addEventListener('scroll', () => { if (Guide.i >= 0) Guide.place(); }, { passive: true, capture: true });
 
 // The last few errors on this page, so a tester's note can say what went wrong without them having to.
 const recentErrors = [];
@@ -1625,7 +1849,7 @@ async function submitAuth() {
   }
 }
 
-const savedLine = () => `<p class="saved">${Store.mode === 'cloud' ? 'Saved to your account' : 'Saved in this browser'}${Account.fb && !Account.user ? ' · <button class="link small" data-act="auth-show">Sign in to use it on other devices</button>' : ''}</p>`;
+const savedLine = () => Sandbox.on ? '<p class="saved">Practice: nothing here is saved</p>' : `<p class="saved">${Store.mode === 'cloud' ? 'Saved to your account' : 'Saved in this browser'}${Account.fb && !Account.user ? ' · <button class="link small" data-act="auth-show">Sign in to use it on other devices</button>' : ''}</p>`;
 
 /* ---------- Google (website only): your tasks and your calendar ----------
    Paced only reads from Google. Each sign-in lasts about an hour and stays in memory, so it's never saved. */
@@ -2216,7 +2440,8 @@ function homeHTML() {
       <li>Press <b>Start</b>. Paced times it and tells you when it’s time for a break. Tasks of 15 minutes or less run together on one timer.</li>
       <li>Add steps in the same line after a colon, like “essay 45m: outline, draft, edit”.</li>
     </ol>
-    <div class="row"><button class="btn ghost" data-act="open-import">Import tasks from elsewhere</button></div>
+    <div class="how-try"><button class="btn primary" data-act="guide-start">Try it with the guide</button><p class="help">${Sandbox.on ? 'Step by step, right here.' : 'Step by step, in a practice copy. Nothing you do there is saved.'}</p></div>
+    ${Sandbox.on ? '' : '<div class="row"><button class="btn ghost" data-act="open-import">Import tasks from elsewhere</button></div>'}
   </section>
   ${doneLink}`}
   ${savedLine()}`;
@@ -3168,7 +3393,10 @@ function lookHTML(enter) {
     <p class="help">Bring in tasks from Google Tasks, or paste a list.</p>
     <button class="btn ghost" data-act="open-import">Import tasks</button>
     ${connectedHTML()}
-    ${Account.fb ? `<h3 class="label">Account</h3>
+    <h3 class="label">Guide</h3>
+    <p class="help">Learn Paced step by step, in a practice copy. Your own tasks and settings aren’t touched.</p>
+    <div class="row"><button class="btn ghost" data-act="guide-start">Open the guide</button>${Sandbox.on ? '' : '<button class="btn ghost" data-act="present-start">Presentation mode</button>'}</div>
+    ${Account.fb && !Sandbox.on ? `<h3 class="label">Account</h3>
     ${Account.user
       ? `<p class="help">Signed in as ${esc(Account.user.email)}</p><button class="btn ghost" data-act="auth-signout">Sign out</button>`
       : '<p class="help">Sign in to see your tasks on any computer or phone.</p><button class="btn ghost" data-act="auth-show">Sign in</button>'}` : ''}
@@ -5600,6 +5828,7 @@ document.addEventListener('click', e => {
   const s = state.meta.session;
   Alert.unlock();
   if (['focus-task', 'sel-start', 'start-step', 'pick-task'].includes(act)) Alert.askPermission();
+  if (Sandbox.on && act.startsWith('auth-')) { toast('Leave practice first to change your account.'); return; }
   switch (act) {
     case 'open-add': { const q = (state.quick || '').trim(); state.quick = ''; openAdd(q ? parseQuick(q) : null); break; }
     case 'add-cancel': state.draft = null; closeLayer(); break;
@@ -5632,6 +5861,14 @@ document.addEventListener('click', e => {
       break;
     }
     case 'close-layer': closeLayer(); break;
+    case 'guide-start': Guide.start(); break;
+    case 'guide-next': Guide.go(Guide.i + 1); break;
+    case 'guide-do': Guide.doIt(); break;
+    case 'guide-fill': Guide.fill(); break;
+    case 'guide-close': Guide.stop(); break;
+    case 'present-start': Sandbox.enter('present').then(ok => { if (!ok) toast('Presentation mode can open once your tasks have loaded.'); else Guide.stop(true); }); break;
+    case 'present-reset': Guide.stop(true); Sandbox.fresh(); render(); window.scrollTo(0, 0); toast('Reset to a brand-new Paced.'); break;
+    case 'sandbox-leave': Sandbox.leave(); break;
     case 'save-new': saveNew(); break;
     case 'draft-remove': state.draft.steps.splice(+b.dataset.i, 1); renderDraftSteps(); break;
     case 'show-archive': state.view = 'archive'; render(); window.scrollTo(0, 0); break;
@@ -6278,5 +6515,6 @@ Store.init().then(() => {
   render();
   checkRepeats();
   if (new URLSearchParams(location.search).has('debug')) openDebug(); // waits for the tester check if it's still going
+  if (new URLSearchParams(location.search).has('present')) Sandbox.enter('present'); // presentation mode: a fresh Paced, nothing saved
 });
 </script>
