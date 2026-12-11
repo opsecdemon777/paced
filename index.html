@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style></head><body><script src="firebase-config.js"></script>
-<script>window.PACED_BUILT = '2026-12-11 18:48 UTC';</script>
+<script>window.PACED_BUILT = '2026-12-11 19:00 UTC';</script>
 <meta charset="utf-8">
 <title>Paced</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -457,6 +457,7 @@ body.locked .sel-lines { display: none; }
 .tour-card .tour-try { font-size: 13px; color: var(--accent); font-weight: 600; }
 body.dragging .tour-svg, body.dragging .tour-gray, body.dragging .tour .td { opacity: 0; transition: opacity .15s; }
 body.dragging .tour-scrim { pointer-events: none; }
+body.touring .sel-lines { z-index: 56; } /* the lines from picked tasks to their menu stay in sight */
 .tour-ring { fill: none; stroke: var(--accent); stroke-width: 2.5; }
 .tour-line { stroke: var(--accent); stroke-width: 2; stroke-linecap: round; }
 .tour-dot { fill: var(--accent); }
@@ -2090,6 +2091,8 @@ const MIN_PIECE = 15; // a task won't start in a slot shorter than this if it ha
 
 const minuteNow = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; };
 const snapTo = (min, by) => Math.round(min / by) * by;
+// From one time to another, or just the one when both fall in the same minute, like tasks ticked off together.
+const fmtSpan = (a, b) => { const x = fmtTime(a), y = fmtTime(b); return x === y ? x : `${x} to ${y}`; };
 const clockAt = min => { const d = new Date(); d.setHours(0, Math.round(min), 0, 0); return fmtTime(+d); };
 const hourName = h => { const d = new Date(); d.setHours(h, 0, 0, 0); return d.toLocaleTimeString([], { hour: 'numeric' }); };
 const usualHours = () => state.meta.hours?.length ? state.meta.hours : DEFAULT_HOURS;
@@ -3964,7 +3967,7 @@ function recordHTML(rec, enter) {
   // Thoughts from while you worked, to deal with now that you've stopped.
   const jotted = [...state.notes.values()].filter(n => n.text.trim() && n.createdAt >= rec.startedAt && n.createdAt <= rec.endedAt + 60e3).sort((a, b) => a.createdAt - b.createdAt);
   return `${sheetOpen(enter, 'Your session')}${sheetHead('Your session')}
-    <p class="sub">${day === dateKey() ? '' : esc(fmtDayShort(day)) + ', '}${fmtTime(rec.startedAt)} to ${fmtTime(rec.endedAt)}</p>
+    <p class="sub">${day === dateKey() ? '' : esc(fmtDayShort(day)) + ', '}${fmtSpan(rec.startedAt, rec.endedAt)}</p>
     <p class="record-total">${esc(totals.join(' · '))}</p>
     ${extraPct() ? `<p class="help">Paced now plans your steps ${extraPct()}% longer than your guesses, to match how you really work.</p>` : ''}
     <ol class="record">${rec.events.map(e => `<li><time>${fmtTime(e.at)}</time><span>${esc(eventText(e))}</span></li>`).join('')}</ol>
@@ -4048,7 +4051,7 @@ function sessionRowHTML(r) {
   if (sum.worked >= 60) parts.push(`${fmtDur(sum.worked)} worked`);
   if (sum.done) parts.push(`${sum.done} ${sum.done === 1 ? 'step' : 'steps'} done`);
   if (sum.ticked) parts.push(`${sum.ticked} ticked off`);
-  return `<li><button class="session" data-act="open-record" data-id="${esc(r.id)}"><b>${fmtTime(r.startedAt)} to ${fmtTime(r.endedAt)}</b>
+  return `<li><button class="session" data-act="open-record" data-id="${esc(r.id)}"><b>${fmtSpan(r.startedAt, r.endedAt)}</b>
     <span>${esc(parts.join(' · ') || 'Under a minute')}</span>${r.note ? `<span>${esc(r.note)}</span>` : ''}</button></li>`;
 }
 
@@ -7192,6 +7195,7 @@ function startTour() {
   if (!steps.length) return;
   openSandbox();
   tour = { steps, k: 0, back, sync: setInterval(tourSync, 150) };
+  document.body.classList.add('touring');
   showTourStep();
 }
 // What the tour puts back when it ends: your tasks, notes and settings, what Undo knows, and what's open on screen.
@@ -7243,6 +7247,7 @@ function endTour(finished) {
   const back = tour.back;
   clearInterval(tour.sync);
   tour = null;
+  document.body.classList.remove('touring');
   $('#tour')?.remove();
   closeSandbox();
   state.meta.tourDone = true; saveMeta();
@@ -7252,11 +7257,23 @@ function endTour(finished) {
 // The dimmed part has holes where the page can be used: the part the step is about, and anything you opened from it.
 const holeOf = (q, pad, vw, vh) => ({ l: Math.max(3, q.left - pad), t: Math.max(3, q.top - pad), r: Math.min(vw - 3, q.right + pad), b: Math.min(vh - 3, q.bottom + pad) });
 const holePath = ({ l, t, r, b }) => { const c = Math.min(10, (r - l) / 2, (b - t) / 2); return `M${l + c} ${t}H${r - c}A${c} ${c} 0 0 1 ${r} ${t + c}V${b - c}A${c} ${c} 0 0 1 ${r - c} ${b}H${l + c}A${c} ${c} 0 0 1 ${l} ${b - c}V${t + c}A${c} ${c} 0 0 1 ${l + c} ${t}Z`; };
-function tourHoles(s, vw, vh) {
-  const els = [...(s.also || []).map(q => $(q)), $('#sel-dock'), $('#mini')].filter(e => e && !e.hidden && !e.closest('[hidden]') && e.getClientRects().length);
-  return els.map(e => holeOf(e.getBoundingClientRect(), 6, vw, vh)).filter(h => h.r - h.l > 4 && h.b - h.t > 4);
+// Holes that overlap become one, so no part of either is dimmed twice over.
+function mergeHoles(hs) {
+  const out = [...hs];
+  for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) {
+    const a = out[i], b = out[j];
+    if (a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b) { out[i] = { l: Math.min(a.l, b.l), t: Math.min(a.t, b.t), r: Math.max(a.r, b.r), b: Math.max(a.b, b.b) }; out.splice(j, 1); i = -1; break; }
+  }
+  return out;
 }
-// A sheet or the timer screen opened from the tour covers it until it's closed again.
+function tourHoles(s, vw, vh) {
+  // What you opened is lit right to its edges; the parts a step also needs get the same margin as the part it's about.
+  const els = [...(tourAway() ? [] : (s.also || []).map(q => [$(q), 6])), ...tourOpened().map(e => [e, 0])].filter(([e]) => e && !e.hidden && !e.closest('[hidden]') && e.getClientRects().length);
+  return els.map(([e, pad]) => holeOf(e.getBoundingClientRect(), pad, vw, vh)).filter(h => h.r - h.l > 4 && h.b - h.t > 4);
+}
+// What you opened while trying things stays lit and usable, with the tour still around it:
+// a sheet, the menu for picked tasks, the day's menu, the timer and its screen.
+const tourOpened = () => [$('#layer:not([hidden]) .sheet'), $('#sel-dock'), $('#side .sel-menu'), $('.day-menu'), $('#mini'), $('#focus:not([hidden])')];
 const tourAway = () => !!(state.layer || state.focusOpen);
 let tourSig = '';
 function tourSync() {
@@ -7270,21 +7287,24 @@ function tourSigNow() {
 }
 function drawTour(focus) {
   if (!tour) return;
-  const s = TOUR[tour.steps[tour.k]], el = tourTarget(s);
+  // A sheet or the timer screen goes over the page, so while one is open it's the lit part, and the box sits beside it.
+  const s = TOUR[tour.steps[tour.k]], el = tourAway() ? null : tourTarget(s);
   let box = $('#tour');
   if (!box) {
     box = document.createElement('div'); box.id = 'tour'; box.className = 'tour';
+    box.addEventListener('pointerdown', e => {
+      if (!e.target.classList?.contains('tour-scrim')) return;
+      if (state.layer) closeLayer(); else if (state.sel.size) clearSel();
+    });
     box.addEventListener('click', e => { const a = e.target.closest('[data-tour]')?.dataset.tour; if (a === 'next') tourMove(1); else if (a === 'back') tourMove(-1); else if (a === 'skip') endTour(); });
     document.body.appendChild(box);
   }
   const vw = document.documentElement.clientWidth, vh = innerHeight, pad = 6, gap = 46, edge = 12;
   tourSig = tourSigNow();
-  box.hidden = tourAway();
-  if (box.hidden) return;
-  // The part can be gone for now, after something you did: the box stays, over the middle of the page.
-  const r = el ? holeOf(el.getBoundingClientRect(), pad, vw, vh) : { l: vw / 2, t: vh / 2, r: vw / 2, b: vh / 2 };
-  const holes = [...(el ? [r] : []), ...tourHoles(s, vw, vh)];
-  const n = tour.steps.length, k = tour.k, last = k === n - 1;
+  // The part can also be gone for now, after something you did: then the box stays, over the middle of the page.
+  const opened = tourHoles(s, vw, vh), sheet = !el && state.layer && opened.find(h => (h.r - h.l) * (h.b - h.t) < vw * vh * .8);
+  const r = el ? holeOf(el.getBoundingClientRect(), pad, vw, vh) : sheet || { l: vw / 2, t: vh / 2, r: vw / 2, b: vh / 2 };
+  const holes = mergeHoles([...(el ? [r] : []), ...opened]), n = tour.steps.length, k = tour.k, last = k === n - 1;
   const had = box.contains(document.activeElement) && document.activeElement.dataset.tour;
   const cut = `M0 0H${vw}V${vh}H0Z${holes.map(holePath).join('')}`;
   box.innerHTML = `<div class="tour-gray" style="clip-path: path(evenodd, '${cut}')"></div><svg class="tour-svg" width="${vw}" height="${vh}" aria-hidden="true">
@@ -7315,12 +7335,19 @@ function drawTour(focus) {
   }
   // The box goes below the part, or above it, or beside it, out of the pointer's way; on a small screen, at whichever end of the screen is free.
   const card = box.querySelector('.tour-card'), cw = card.offsetWidth, ch = card.offsetHeight, cx = (r.l + r.r) / 2, cy = (r.t + r.b) / 2;
-  const across = x => clamp(x - cw / 2, edge, vw - cw - edge), down = y => clamp(y - ch / 2, edge, vh - ch - edge);
+  // Presentation mode's bar sits above the tour, so the box keeps below it.
+  const top = Math.max(edge, ($('#pres-bar:not([hidden])')?.getBoundingClientRect().bottom ?? 0) + edge);
+  const across = x => clamp(x - cw / 2, edge, vw - cw - edge), down = y => clamp(y - ch / 2, top, vh - ch - edge);
   const spots = [[across(cx), r.b + gap], [across(cx), r.t - gap - ch], [r.r + gap, down(cy)], [r.l - gap - cw, down(cy)]];
-  if (act) spots.push([across(cx), act.b + 16], [across(cx), act.t - 16 - ch], [act.r + 16, down(cy)], [act.l - 16 - cw, down(cy)], [across(cx), vh - ch - edge], [across(cx), edge]);
-  const fits = ([x, y]) => x >= edge && y >= edge && x + cw <= vw - edge && y + ch <= vh - edge;
-  const clear = ([x, y]) => !act || x + cw <= act.l || x >= act.r || y + ch <= act.t || y >= act.b;
-  let [x, y] = spots.find(p => fits(p) && clear(p)) || spots.find(fits) || [across(cx), cy > vh / 2 ? edge : vh - ch - edge];
+  if (act) spots.push([across(cx), act.b + 16], [across(cx), act.t - 16 - ch], [act.r + 16, down(cy)], [act.l - 16 - cw, down(cy)], [across(cx), vh - ch - edge], [across(cx), top]);
+  const fits = ([x, y]) => x >= edge && y >= top && x + cw <= vw - edge && y + ch <= vh - edge;
+  // It keeps clear of the pointer's moves, and of anything you opened. Failing that, it covers as little of them as it can.
+  const busy = [...(act ? [act] : []), ...opened.filter(h => (h.r - h.l) * (h.b - h.t) < vw * vh * .8)];
+  for (const h of opened) spots.push([h.l - 16 - cw, down((h.t + h.b) / 2)], [h.r + 16, down((h.t + h.b) / 2)], [across((h.l + h.r) / 2), h.t - 16 - ch], [across((h.l + h.r) / 2), h.b + 16]);
+  spots.push([edge, top], [vw - cw - edge, top], [edge, vh - ch - edge], [vw - cw - edge, vh - ch - edge]);
+  const over = ([x, y]) => busy.reduce((a, h) => a + Math.max(0, Math.min(x + cw, h.r) - Math.max(x, h.l)) * Math.max(0, Math.min(y + ch, h.b) - Math.max(y, h.t)), 0);
+  const ok = spots.filter(fits);
+  let [x, y] = state.focusOpen ? [vw - cw - edge, vh - ch - edge] : ok.find(p => !over(p)) || ok.sort((a, b) => over(a) - over(b))[0] || [across(cx), cy > vh / 2 ? top : vh - ch - edge];
   card.style.left = x + 'px'; card.style.top = y + 'px';
   // The line runs from the nearest edge of the part to the nearest edge of the box.
   const c = { x: x + cw / 2, y: y + ch / 2 }, from = { x: clamp(c.x, r.l, r.r), y: clamp(c.y, r.t, r.b) }, to = { x: clamp(from.x, x, x + cw), y: clamp(from.y, y, y + ch) };
