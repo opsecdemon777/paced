@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style></head><body><script src="firebase-config.js"></script>
-<script>window.PACED_BUILT = '2026-12-09 19:40 UTC';</script>
+<script>window.PACED_BUILT = '2026-12-11 18:48 UTC';</script>
 <meta charset="utf-8">
 <title>Paced</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -452,8 +452,10 @@ body.locked .sel-lines { display: none; }
 .tour-svg { position: absolute; left: 0; top: 0; pointer-events: none; }
 .tour-scrim { fill: rgba(20, 24, 28, .55); pointer-events: visiblePainted; }
 .tour-card { pointer-events: auto; }
+/* What the step doesn't need goes gray, under the dimming, so the lit part is the only thing in color. */
+.tour-gray { position: absolute; inset: 0; pointer-events: none; -webkit-backdrop-filter: grayscale(1) contrast(.85); backdrop-filter: grayscale(1) contrast(.85); }
 .tour-card .tour-try { font-size: 13px; color: var(--accent); font-weight: 600; }
-body.dragging .tour-svg, body.dragging .tour .td { opacity: 0; transition: opacity .15s; }
+body.dragging .tour-svg, body.dragging .tour-gray, body.dragging .tour .td { opacity: 0; transition: opacity .15s; }
 body.dragging .tour-scrim { pointer-events: none; }
 .tour-ring { fill: none; stroke: var(--accent); stroke-width: 2.5; }
 .tour-line { stroke: var(--accent); stroke-width: 2; stroke-linecap: round; }
@@ -1234,6 +1236,17 @@ button.check:hover > span { border-color: var(--accent); color: var(--accent); }
 .pres-tab { position: absolute; top: 0; left: 50%; z-index: 56; width: 52px; height: 18px; margin-left: -26px; display: grid; place-items: center; padding: 0; border: none; border-radius: 0 0 9px 9px; background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(0, 0, 0, .22); opacity: .75; cursor: pointer; transition: opacity .15s, height .15s; }
 .pres-tab:hover, .pres-tab:focus-visible { opacity: 1; height: 22px; }
 .pres-tab[hidden] { display: none; }
+/* Presentation mode's first screen: the name, a line about it, and Start. */
+.pres-start { position: fixed; inset: 0; z-index: 57; display: grid; place-items: center; padding: 24px; background: radial-gradient(120% 80% at 50% 0%, var(--accent-soft), var(--bg) 70%); text-align: center; animation: pres-in .35s ease-out; }
+.pres-start[hidden] { display: none; }
+.pres-start.leaving { opacity: 0; transition: opacity .25s ease-in; }
+.pres-start-in { display: grid; justify-items: center; gap: 14px; max-width: 520px; }
+.pres-start .mark { width: 64px; height: 64px; color: var(--accent); }
+.pres-start h1 { margin: 4px 0 0; font: 800 clamp(44px, 11vw, 72px)/1 var(--font-display); letter-spacing: -.03em; color: var(--ink); }
+.pres-tagline { margin: 0; font: 600 clamp(19px, 4.5vw, 24px)/1.3 var(--font-display); color: var(--accent); text-wrap: balance; }
+.pres-sub { margin: 0; color: var(--muted); font-size: var(--fs-sm); line-height: 1.5; text-wrap: balance; }
+.pres-start .btn.primary { margin-top: 14px; min-height: 48px; padding: 0 34px; font-size: 17px; border-radius: 999px; }
+@keyframes pres-in { from { opacity: 0; transform: translateY(8px); } }
 @media (max-width: 600px) { .pres-more { display: none; } .pres-text { flex-basis: auto; } }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1242,6 +1255,7 @@ button.check:hover > span { border-color: var(--accent); color: var(--accent); }
 </style>
 
 <div class="pres-bar" id="pres-bar" hidden></div>
+<div class="pres-start" id="pres-start" hidden></div>
 <button class="pres-tab" id="pres-tab" hidden title="Show the presentation bar" aria-label="Show the presentation bar"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></button>
 <header class="topbar" id="topbar"></header>
 <section class="next" id="next" aria-label="Next up" hidden></section>
@@ -7010,6 +7024,7 @@ document.addEventListener('toggle', e => {
 
 document.addEventListener('keydown', e => {
   const el = e.target;
+  if (PRES && !$('#pres-start').hidden) { if (e.key === 'Tab') { e.preventDefault(); $('#pres-start [data-pres-start]')?.focus(); } return; }
   if (tour && !el.closest?.('#tour')) {
     // Trying things out: the page's own keys work. Escape leaves the tour once nothing else is open.
     if (e.key === 'Escape' && !tourAway() && !el.matches?.('input, textarea, select') && !state.sel.size) { e.preventDefault(); endTour(); return; }
@@ -7173,11 +7188,7 @@ const tourTarget = s => { const el = $(s.at); return el && !el.closest('[hidden]
 function startTour() {
   if (!state.ready || state.focusOpen || Store.mode === 'signin' || tour) return;
   state.layer = null; renderLayer(); clearSel();
-  const back = state.view, steps = [];
-  // Which steps have something to point at. The page is redrawn for each mode before anything is painted.
-  for (const v of ['home', 'study']) { state.view = v; render(); TOUR.forEach((s, i) => { if (s.view === v && tourTarget(s)) steps.push(i); }); }
-  steps.sort((a, b) => a - b); // in the tour's order, whichever mode each is in
-  state.view = back; render();
+  const back = state.view, steps = tourSteps();
   if (!steps.length) return;
   openSandbox();
   tour = { steps, k: 0, back, sync: setInterval(tourSync, 150) };
@@ -7212,11 +7223,19 @@ function showTourStep() {
   tourTarget(s)?.scrollIntoView({ block: 'center', behavior: 'instant' });
   drawTour(true);
 }
+// Which steps have something to point at. The page is redrawn for each mode before anything is painted.
+// It's asked again at each move, since what you try during the tour can add parts (your first task) or take them away.
+function tourSteps() {
+  const was = state.view, steps = [];
+  for (const v of ['home', 'study']) { state.view = v; render(); TOUR.forEach((s, i) => { if (s.view === v && tourTarget(s)) steps.push(i); }); }
+  state.view = was; render();
+  return steps.sort((a, b) => a - b); // in the tour's order, whichever mode each is in
+}
 function tourMove(n) {
-  const k = tour.k + n;
-  if (k < 0) return;
-  if (k >= tour.steps.length) { endTour(true); return; }
-  tour.k = k;
+  const cur = tour.steps[tour.k], steps = tourSteps();
+  const to = n > 0 ? steps.find(i => i > cur) : steps.filter(i => i < cur).at(-1);
+  if (to == null) { if (n > 0) endTour(true); return; }
+  tour.steps = steps; tour.k = steps.indexOf(to);
   showTourStep();
 }
 function endTour(finished) {
@@ -7267,8 +7286,9 @@ function drawTour(focus) {
   const holes = [...(el ? [r] : []), ...tourHoles(s, vw, vh)];
   const n = tour.steps.length, k = tour.k, last = k === n - 1;
   const had = box.contains(document.activeElement) && document.activeElement.dataset.tour;
-  box.innerHTML = `<svg class="tour-svg" width="${vw}" height="${vh}" aria-hidden="true">
-      <path class="tour-scrim" fill-rule="evenodd" d="M0 0H${vw}V${vh}H0Z${holes.map(holePath).join('')}"/>
+  const cut = `M0 0H${vw}V${vh}H0Z${holes.map(holePath).join('')}`;
+  box.innerHTML = `<div class="tour-gray" style="clip-path: path(evenodd, '${cut}')"></div><svg class="tour-svg" width="${vw}" height="${vh}" aria-hidden="true">
+      <path class="tour-scrim" fill-rule="evenodd" d="${cut}"/>
       ${el ? `<rect class="tour-ring" x="${r.l}" y="${r.t}" width="${r.r - r.l}" height="${r.b - r.t}" rx="10"/>
       <path class="tour-line" id="tour-line"/><circle class="tour-dot" id="tour-dot" r="4"/>` : ''}
     </svg>
@@ -7562,6 +7582,23 @@ setInterval(tick, 1000);
 /* ---------- presentation mode's bar: what this is, and Reset ---------- */
 // Hiding it is remembered in this browser, outside presentation mode's own data, so Reset keeps it hidden.
 const PRES_HIDE_KEY = 'paced:presBarHidden';
+// The first screen's words. Change them here.
+const PRES_TAGLINE = 'Big tasks, small steps, a steady pace.';
+const PRES_SUB = 'A to-do list that helps you work at a steady pace and balance work with free time.';
+// Shown when this copy is new, or after Reset: Start opens the tour from its first step.
+function showPresStart() {
+  const el = $('#pres-start');
+  el.innerHTML = `<div class="pres-start-in" role="dialog" aria-labelledby="pres-start-title">${ICON.mark}
+    <h1 id="pres-start-title">Paced</h1><p class="pres-tagline">${esc(PRES_TAGLINE)}</p><p class="pres-sub">${esc(PRES_SUB)}</p>
+    <button class="btn primary" data-pres-start>Start</button></div>`;
+  el.hidden = false; el.classList.remove('leaving');
+  el.querySelector('[data-pres-start]').focus();
+  el.querySelector('[data-pres-start]').addEventListener('click', () => {
+    el.classList.add('leaving');
+    setTimeout(() => { el.hidden = true; el.innerHTML = ''; }, calm() ? 0 : 250);
+    startTour();
+  }, { once: true });
+}
 function renderPres(confirming) {
   const el = $('#pres-bar'), hide = !confirming && localStorage.getItem(PRES_HIDE_KEY) === '1';
   el.hidden = hide; $('#pres-tab').hidden = !hide;
@@ -7604,7 +7641,9 @@ Store.init().then(() => {
   render();
   checkRepeats();
   // The tour shows once, for everyone, the first time Paced opens after it was added. Settings has it again.
-  if (!state.meta.tourDone) setTimeout(() => { if (!state.meta.tourDone && !state.layer && !state.focusOpen) startTour(); }, 700);
+  // In presentation mode, the first screen comes first and its Start opens the tour.
+  if (!state.meta.tourDone && PRES) showPresStart();
+  else if (!state.meta.tourDone) setTimeout(() => { if (!state.meta.tourDone && !state.layer && !state.focusOpen) startTour(); }, 700);
   if (!PRES && new URLSearchParams(location.search).has('debug')) openDebug(); // waits for the tester check if it's still going
 });
 </script>
